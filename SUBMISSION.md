@@ -19,7 +19,7 @@ targets, field of view 60 deg). Lower error = better.
 | Random wiring (3 copies) | 54.0 deg | 19 % |
 | Connectome without AOTU019 (lesion) | 25.3 deg | 24 % |
 | Proportional steering (hand-designed baseline) | 9.3 deg | 82 % |
-| Bang-bang steering (baseline) | similar to proportional | |
+| Bang-bang steering (baseline) | 10.3 deg | 77 % |
 
 On our robot (open-loop turn command for red 8 deg to the left, + = toward it):
 connectome **+0.71**, rewired **+0.19** (4x weaker), random **-1.44** (turns AWAY).
