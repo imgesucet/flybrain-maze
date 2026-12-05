@@ -105,6 +105,33 @@ def _run_once(name: str, can_xy, seed: int) -> dict:
     }
 
 
+def _direction_accuracy(name: str, seed: int) -> dict:
+    """Open-loop 'does it find the target?' test. Present the can at a grid of bearings across
+    the field of view, hold it for a short settle, and check the turn command points TOWARD it
+    (sign match). Returns overall accuracy and, separately, for targets to the LEFT and RIGHT.
+    Shuffled wiring should fall toward chance (~50%)."""
+    model = _make_model(name, seed)
+    bearings = [b for b in np.linspace(-FOV, FOV, 25) if abs(b) > math.radians(2)]
+    correct = left_ok = right_ok = left_n = right_n = 0
+    for b in bearings:
+        if hasattr(model, "reset"):
+            model.reset()
+        out = None
+        for _ in range(8):  # ~0.5 s settle at this bearing
+            out = model.step(float(b), DT)
+        hit = (out.turn > 0) == (b > 0) and abs(out.turn) > 1e-6  # turn toward the target
+        correct += int(hit)
+        if b > 0:
+            left_n += 1; left_ok += int(hit)
+        else:
+            right_n += 1; right_ok += int(hit)
+    return {
+        "accuracy": correct / len(bearings),
+        "left": left_ok / max(left_n, 1),
+        "right": right_ok / max(right_n, 1),
+    }
+
+
 def _layouts(n: int, rng):
     """n start positions for the can: a spread of distances and bearings in front of the dog."""
     out = []
@@ -123,7 +150,9 @@ def run(layouts: int = 24, seeds: int = 3) -> dict:
     for name in MODELS:
         runs = [_run_once(name, can, s) for can in cans for s in range(seeds)]
         reached = [r for r in runs if r["reached"]]
+        acc = [_direction_accuracy(name, s) for s in range(seeds)]
         results[name] = {
+            "find_accuracy": float(np.mean([a["accuracy"] for a in acc])),
             "reach_rate": len(reached) / len(runs),
             "time_s": float(np.mean([r["time_s"] for r in reached])) if reached else float("nan"),
             "path_efficiency": float(np.mean([r["path_eff"] for r in reached])) if reached else 0.0,
@@ -134,6 +163,7 @@ def run(layouts: int = 24, seeds: int = 3) -> dict:
 
 
 METRIC_LABELS = {
+    "find_accuracy": ("find-target accuracy", "%", True),
     "reach_rate": ("reached the can", "%", True),
     "time_s": ("mean time (s)", "s", False),
     "path_efficiency": ("path efficiency", "%", True),
@@ -151,7 +181,7 @@ def format_table(results: dict) -> str:
         cells = []
         for c in cols:
             v = r[c]
-            if c in ("reach_rate", "path_efficiency", "in_view"):
+            if c in ("find_accuracy", "reach_rate", "path_efficiency", "in_view"):
                 cells.append(f"{v*100:>15.0f}%")
             elif c == "time_s":
                 cells.append(f"{v:>16.1f}" if not math.isnan(v) else f"{'--':>16s}")
