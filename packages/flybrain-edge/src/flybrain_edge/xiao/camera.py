@@ -40,6 +40,28 @@ def parse_fv(line: str) -> np.ndarray | None:
     return np.maximum(v, 0.0)
 
 
+def parse_pos(line: str) -> dict | None:
+    """Parse a ``POS,<x>,<y>,<cov>[,<redx>,<redy>,<redcov>]`` line.
+
+    Returns {x, y, coverage} (all salient pixels) and, if present, {red_x, red_y, red_coverage}
+    (RED pixels only). x: -1 far LEFT .. +1 far RIGHT. y: -1 TOP .. +1 BOTTOM. coverage: 0..1."""
+    line = line.strip()
+    if not line.startswith("POS,"):
+        return None
+    try:
+        vals = [int(v) for v in line[4:].split(",")]
+    except ValueError:
+        return None
+    if len(vals) < 3:
+        return None
+    out = {"x": vals[0] / 1000.0, "y": vals[1] / 1000.0, "coverage": vals[2] / 1000.0}
+    if len(vals) >= 6:
+        out["red_x"] = vals[3] / 1000.0
+        out["red_y"] = vals[4] / 1000.0
+        out["red_coverage"] = vals[5] / 1000.0
+    return out
+
+
 class CameraStream:
     """Background reader for the XIAO camera feature stream."""
 
@@ -54,6 +76,7 @@ class CameraStream:
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._latest: np.ndarray | None = None
+        self._pos: dict | None = None
         self._at = 0.0
         self.frames = 0
         self.errors = 0
@@ -62,6 +85,10 @@ class CameraStream:
     @property
     def n_pn(self) -> int:
         return self.n_bins
+
+    def latest_pos(self) -> dict | None:
+        with self._lock:
+            return dict(self._pos) if self._pos else None
 
     def start(self) -> "CameraStream":
         self._ser = serial.Serial(self.port, self.baud, timeout=0.5)
@@ -86,6 +113,11 @@ class CameraStream:
                 continue
             if line.startswith("ERR"):
                 self.errors += 1
+                continue
+            p = parse_pos(line)
+            if p is not None:
+                with self._lock:
+                    self._pos = p
                 continue
             v = parse_fv(line)
             if v is None:

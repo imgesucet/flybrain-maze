@@ -249,6 +249,7 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901 - one linear setup
                 truth = world.random_class()
                 u = world.sample(truth)
             latest_feature["u"] = u
+            position = camera.latest_pos() if (camera and hasattr(camera, "latest_pos")) else None
 
             pred, margin, scores = (clf.predict(u) if u is not None else (-1, 0.0, np.zeros(len(colours))))
             action = actions[pred] if pred >= 0 else None
@@ -266,6 +267,7 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901 - one linear setup
                 "actions": actions,
                 "taught": list(taught),
                 "feature": [round(float(x), 4) for x in u] if u is not None else None,
+                "position": position,
                 "n_bins": n_pn,
                 "pred": pred,
                 "pred_name": colours[pred] if pred >= 0 else None,

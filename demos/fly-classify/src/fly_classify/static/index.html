@@ -55,6 +55,17 @@
   </div>
 
   <div class="card">
+    <h2>Where the dog sees it</h2>
+    <div id="fov" style="position:relative;width:260px;height:260px;background:#0a0c12;border:1px solid #2a3142;border-radius:10px;margin:6px auto;overflow:hidden">
+      <div style="position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #2a3142"></div>
+      <div style="position:absolute;top:50%;left:0;right:0;border-top:1px dashed #2a3142"></div>
+      <div id="blob" style="position:absolute;width:48px;height:48px;border-radius:50%;transform:translate(-50%,-50%);left:50%;top:50%;background:#222;box-shadow:0 0 18px rgba(0,0,0,.4);transition:all .1s"></div>
+      <div id="redblob" style="position:absolute;display:none;width:24px;height:24px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #ff3b30;box-shadow:0 0 14px #ff3b30;transition:all .1s"></div>
+    </div>
+    <div class="sub" id="poslabel" style="text-align:center;margin-top:8px">waiting for an object…</div>
+  </div>
+
+  <div class="card">
     <h2>Colour feature — 12-bin hue histogram <span id="frames" class="pill"></span></h2>
     <div class="hist" id="hist"></div>
     <div class="hist-labels" id="histlabels"></div>
@@ -145,6 +156,40 @@ async function tick() {
       seeh.textContent = Math.round((top + 0.5) * 360 / built) + '° hue';
     } else { see.style.background = '#222'; seeh.textContent = '(no strong colour)'; }
   } else { see.style.background = '#222'; seeh.textContent = '—'; }
+
+  // "where the dog sees it": place a blob at the object's (x,y) in the field of view
+  const blob = document.getElementById('blob'), poslabel = document.getElementById('poslabel');
+  const pos = s.position;
+  if (pos && pos.coverage > 0.03) {
+    let top = 0; if (f) for (let i = 1; i < built; i++) if (f[i] > f[top]) top = i;
+    blob.style.left = ((pos.x + 1) / 2 * 100) + '%';
+    blob.style.top = ((pos.y + 1) / 2 * 100) + '%';
+    const sz = Math.round(24 + pos.coverage * 90);
+    blob.style.width = blob.style.height = sz + 'px';
+    blob.style.background = f ? hueFor(top, built) : '#888';
+    const lr = pos.x < -0.15 ? 'LEFT' : (pos.x > 0.15 ? 'RIGHT' : 'CENTER');
+    const ud = pos.y < -0.15 ? 'top' : (pos.y > 0.15 ? 'bottom' : 'middle');
+    poslabel.innerHTML = `<b>${lr}</b> · ${ud} &nbsp; (x ${pos.x.toFixed(2)}, y ${pos.y.toFixed(2)}, ${Math.round(pos.coverage*100)}% of view)`;
+  } else if (pos) {
+    blob.style.width = blob.style.height = '16px'; blob.style.background = '#222';
+    poslabel.textContent = 'no object in view';
+  } else {
+    poslabel.textContent = 'position needs the camera (not synthetic)';
+  }
+
+  // RED target: a dedicated marker that only appears when red is actually in view
+  const redblob = document.getElementById('redblob');
+  if (pos && pos.red_coverage !== undefined && pos.red_coverage > 0.02) {
+    redblob.style.display = 'block';
+    redblob.style.left = ((pos.red_x + 1) / 2 * 100) + '%';
+    redblob.style.top = ((pos.red_y + 1) / 2 * 100) + '%';
+    const rs = Math.round(18 + pos.red_coverage * 90);
+    redblob.style.width = redblob.style.height = rs + 'px';
+    const rlr = pos.red_x < -0.15 ? 'LEFT' : (pos.red_x > 0.15 ? 'RIGHT' : 'CENTER');
+    poslabel.innerHTML = `🔴 <b>RED</b> locked — <b>${rlr}</b> (${Math.round(pos.red_coverage * 100)}% of view)`;
+  } else if (redblob) {
+    redblob.style.display = 'none';
+  }
 
   s.taught.forEach((n, i) => { const el = document.getElementById('tc' + i); if (el) el.textContent = n ? `✓${n}` : ''; });
 

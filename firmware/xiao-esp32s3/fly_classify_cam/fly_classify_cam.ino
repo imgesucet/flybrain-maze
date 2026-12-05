@@ -39,6 +39,7 @@
 #define PCLK_GPIO_NUM  13
 
 #define N_BINS 12
+#define IMG_W 96       // FRAMESIZE_96X96 width, for the horizontal position
 #define SAT_MIN 40     // ignore washed-out (low-saturation) pixels
 #define VAL_MIN 40     // ignore near-black pixels
 
@@ -122,6 +123,10 @@ void loop() {
 
   uint32_t hist[N_BINS] = {0};
   uint32_t total = 0;
+  uint64_t sumCol = 0, sumRow = 0;              // (x,y) centroid of ALL salient pixels
+  uint32_t redN = 0;                            // RED pixels specifically (hue < 30 or >= 330)
+  uint64_t redCol = 0, redRow = 0;
+  size_t npix = fb->len / 2;
   for (size_t i = 0; i + 1 < fb->len; i += 2) {
     uint16_t px = (fb->buf[i] << 8) | fb->buf[i + 1];
     uint8_t r = ((px >> 11) & 0x1F) << 3;
@@ -131,20 +136,38 @@ void loop() {
     rgb_to_hsv(r, g, b, h, s, v);
     if (s < SAT_MIN || v < VAL_MIN) continue;  // skip gray/dark
     hist[(h * N_BINS) / 360]++;
-    total++;
+    size_t p = i / 2;
+    uint32_t col = p % IMG_W, row = p / IMG_W;
+    sumCol += col; sumRow += row; total++;
+    if (h < 30 || h >= 330) { redN++; redCol += col; redRow += row; }  // red hue
   }
   esp_camera_fb_return(fb);
 
+  // colour feature: FV,<b0..b11>
   char line[96];
   int n = snprintf(line, sizeof(line), "FV");
   for (int i = 0; i < N_BINS; i++) {
     uint32_t val = total ? (hist[i] * 1000UL) / total : 0;
     n += snprintf(line + n, sizeof(line) - n, ",%lu", (unsigned long)val);
   }
-  Serial.println(line);                       // USB
-  if (bleConnected && txChar) {               // BLE
-    txChar->setValue((uint8_t *)line, n);
-    txChar->notify();
-  }
+  Serial.println(line);
+  if (bleConnected && txChar) { txChar->setValue((uint8_t *)line, n); txChar->notify(); }
+
+  // position: POS,<x>,<y>,<cov>,<redx>,<redy>,<redcov>
+  //   x,y: all-salient centroid; redx,redy: RED-only centroid. -1000..1000 (centre 0).
+  //   x/redx: -1000 far LEFT .. +1000 far RIGHT. y/redy: -1000 TOP .. +1000 BOTTOM.
+  //   cov/redcov: fraction of the frame (0..1000) that is salient / red.
+  int imgH = npix / IMG_W;
+  int x = total ? (int)(((long)(sumCol / total) * 2000) / (IMG_W - 1) - 1000) : 0;
+  int y = (total && imgH > 1) ? (int)(((long)(sumRow / total) * 2000) / (imgH - 1) - 1000) : 0;
+  int cov = npix ? (int)((total * 1000ULL) / npix) : 0;
+  int rx = redN ? (int)(((long)(redCol / redN) * 2000) / (IMG_W - 1) - 1000) : 0;
+  int ry = (redN && imgH > 1) ? (int)(((long)(redRow / redN) * 2000) / (imgH - 1) - 1000) : 0;
+  int rcov = npix ? (int)((redN * 1000ULL) / npix) : 0;
+  char pline[72];
+  int m = snprintf(pline, sizeof(pline), "POS,%d,%d,%d,%d,%d,%d", x, y, cov, rx, ry, rcov);
+  Serial.println(pline);
+  if (bleConnected && txChar) { txChar->setValue((uint8_t *)pline, m); txChar->notify(); }
+
   delay(100);  // ~10 Hz
 }
