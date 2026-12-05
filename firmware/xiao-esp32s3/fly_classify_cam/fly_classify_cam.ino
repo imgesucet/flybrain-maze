@@ -1,4 +1,4 @@
-// fly_classify_cam -- XIAO ESP32-S3 Sense: stream a colour feature over USB serial.
+// fly_classify_cam -- XIAO ESP32-S3 Sense: stream a colour feature over USB serial AND WiFi.
 //
 // The camera captures a small RGB frame; for each sufficiently colourful pixel we bin its HUE
 // into a 12-bin histogram. The normalised histogram (12 numbers) is the feature vector the
@@ -6,12 +6,16 @@
 //
 //     FV,<b0>,<b1>,...,<b11>\n        each b in 0..1000 (histogram * 1000, integer)
 //
-// This keeps the link tiny (no image transport) and is the same feature we can later compute
-// on-device for the no-laptop (Tier A) build. Host reader: demos/fly-classify (--camera PORT).
+// Sent two ways, so the camera can run tethered OR wirelessly on the dog with a power bank:
+//   * USB serial at 115200 (for flashing/debugging on the bench)
+//   * WiFi: the XIAO is its OWN access point "FlyCam" (no router needed). Join that network,
+//     then open a TCP socket to 192.168.4.1:3333 and read the FV lines. Host reader:
+//     flybrain_edge.xiao.TcpCameraStream (fly-classify --camera-wifi).
 //
-// Board: Seeed XIAO ESP32-S3 (Sense).  Flash with arduino-cli, FQBN esp32:esp32:XIAO_ESP32S3.
+// Board: Seeed XIAO ESP32-S3 (Sense).  FQBN esp32:esp32:XIAO_ESP32S3:PSRAM=opi.
 
 #include "esp_camera.h"
+#include <WiFi.h>
 
 // --- XIAO ESP32-S3 Sense camera pin map (OV2640) ---------------------------------------------
 #define PWDN_GPIO_NUM  -1
@@ -34,6 +38,13 @@
 #define N_BINS 12
 #define SAT_MIN 40     // ignore washed-out (low-saturation) pixels
 #define VAL_MIN 40     // ignore near-black pixels
+
+// --- WiFi access point: the camera makes its own network, no router needed -------------------
+const char *AP_SSID = "FlyCam";
+const char *AP_PASS = "flybrain";  // >= 8 chars; join this network from the laptop
+const uint16_t TCP_PORT = 3333;
+WiFiServer server(TCP_PORT);
+WiFiClient client;
 
 static void rgb_to_hsv(uint8_t r, uint8_t g, uint8_t b, int &h, int &s, int &v) {
   int mx = max(r, max(g, b)), mn = min(r, min(g, b));
@@ -76,16 +87,27 @@ void setup() {
     Serial.printf("ERR camera init 0x%x\n", err);
     return;
   }
-  Serial.println("READY fly_classify_cam 12-bin hue");
+
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP(AP_SSID, AP_PASS);
+  server.begin();
+  server.setNoDelay(true);
+  Serial.printf("READY fly_classify_cam: USB + WiFi AP '%s' pass '%s' -> tcp://%s:%u\n",
+                AP_SSID, AP_PASS, WiFi.softAPIP().toString().c_str(), TCP_PORT);
 }
 
 void loop() {
+  // accept a (new) TCP client if we do not have a live one
+  if (!client || !client.connected()) {
+    WiFiClient c = server.available();
+    if (c) client = c;
+  }
+
   camera_fb_t *fb = esp_camera_fb_get();
   if (!fb) { Serial.println("ERR no frame"); delay(100); return; }
 
   uint32_t hist[N_BINS] = {0};
   uint32_t total = 0;
-  // RGB565, big-endian from the sensor: 2 bytes per pixel
   for (size_t i = 0; i + 1 < fb->len; i += 2) {
     uint16_t px = (fb->buf[i] << 8) | fb->buf[i + 1];
     uint8_t r = ((px >> 11) & 0x1F) << 3;
@@ -99,12 +121,16 @@ void loop() {
   }
   esp_camera_fb_return(fb);
 
-  Serial.print("FV");
+  char line[96];
+  int n = snprintf(line, sizeof(line), "FV");
   for (int i = 0; i < N_BINS; i++) {
     uint32_t val = total ? (hist[i] * 1000UL) / total : 0;
-    Serial.print(',');
-    Serial.print(val);
+    n += snprintf(line + n, sizeof(line) - n, ",%lu", (unsigned long)val);
   }
-  Serial.println();
+  Serial.println(line);                                  // USB
+  if (client && client.connected()) {                    // WiFi
+    client.print(line);
+    client.print('\n');
+  }
   delay(100);  // ~10 Hz
 }

@@ -74,6 +74,8 @@ def build_parser() -> argparse.ArgumentParser:
     link.add_argument("--ble", nargs="?", const="", default=None, metavar="NAME", help="robot Bluetooth LE")
     ap.add_argument("--no-robot", action="store_true", help="run the camera + circuit with no robot")
     ap.add_argument("--camera", metavar="PATH", help="XIAO camera serial device (else synthetic colours)")
+    ap.add_argument("--camera-wifi", metavar="HOST[:PORT]", nargs="?", const="192.168.4.1:3333",
+                    help="read the XIAO camera over WiFi (join the 'FlyCam' network first)")
     ap.add_argument("--classifier", choices=("mushroom", "no-apl", "prototype", "nn"), default="mushroom",
                     help="mushroom = the fly circuit; others are controls/baselines")
     ap.add_argument("--map", default="red:sit,blue:stand",
@@ -116,19 +118,26 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901 - one linear setup
     if use_robot and needs_space and not (a.i_have_space or a.mock):
         return fail(2, "the robot will move: clear space and add --i-have-space (or --no-robot)")
 
-    # --- the colour feature source: real camera or synthetic -------------------------------
+    # --- the colour feature source: real camera (USB or WiFi) or synthetic -----------------
     camera = None
-    if a.camera:
-        from flybrain_edge.xiao import CameraStream
-        camera = CameraStream(a.camera)
+    if a.camera or a.camera_wifi:
+        if a.camera_wifi:
+            from flybrain_edge.xiao import TcpCameraStream
+            host, _, port = a.camera_wifi.partition(":")
+            camera = TcpCameraStream(host or "192.168.4.1", int(port or 3333))
+            where = f"WiFi {host or '192.168.4.1'}:{port or 3333} (join the 'FlyCam' network)"
+        else:
+            from flybrain_edge.xiao import CameraStream
+            camera = CameraStream(a.camera)
+            where = a.camera
         try:
             camera.start()
         except Exception as e:  # noqa: BLE001 - say why the camera could not open
-            return fail(4, f"cannot open camera {a.camera}: {e}")
+            return fail(4, f"cannot open camera ({where}): {e}")
         n_pn = camera.n_pn
-        print(f"fly-classify: camera on {a.camera}; waiting for the first frame...")
-        if not camera.wait_ready(timeout=10.0):
-            print("fly-classify: no camera frame yet (is it plugged in and flashed?)", file=sys.stderr)
+        print(f"fly-classify: camera via {where}; waiting for the first frame...")
+        if not camera.wait_ready(timeout=12.0):
+            print("fly-classify: no camera frame yet (camera flashed? AP joined?)", file=sys.stderr)
         world = None
     else:
         n_pn = a.n_pn
@@ -215,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901 - one linear setup
     if a.open and not a.no_open:
         webbrowser.open(server.url)
 
-    source = f"camera {a.camera}" if camera else "synthetic colours"
+    source = ("camera (WiFi)" if a.camera_wifi else f"camera {a.camera}") if camera else "synthetic colours"
     code = 0
     t0 = time.monotonic()
     last_sent = None

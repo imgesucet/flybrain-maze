@@ -13,6 +13,7 @@ opens the port, reads in a background thread, and exposes the most recent vector
 
 from __future__ import annotations
 
+import socket
 import threading
 import time
 
@@ -119,3 +120,101 @@ class CameraStream:
                 self._ser.close()
             except Exception:  # noqa: BLE001, S110 - best effort on shutdown
                 pass
+
+
+class TcpCameraStream:
+    """Read the XIAO camera feature stream over WiFi (TCP). Same interface as ``CameraStream``.
+
+    The XIAO runs as its own access point ("FlyCam"); join that network, then this connects to
+    ``host:port`` (default 192.168.4.1:3333) and reads the same ``FV,...`` lines. It reconnects
+    on its own if the link drops."""
+
+    def __init__(self, host: str = "192.168.4.1", port: int = 3333, n_bins: int = 12):
+        self.host = host
+        self.port = int(port)
+        self.n_bins = n_bins
+        self._thread: threading.Thread | None = None
+        self._stop = threading.Event()
+        self._lock = threading.Lock()
+        self._latest: np.ndarray | None = None
+        self._at = 0.0
+        self.frames = 0
+        self.errors = 0
+        self.ready = False
+
+    @property
+    def n_pn(self) -> int:
+        return self.n_bins
+
+    def start(self) -> "TcpCameraStream":
+        self._thread = threading.Thread(target=self._run, name="xiao-camera-tcp", daemon=True)
+        self._thread.start()
+        return self
+
+    def _run(self) -> None:
+        buf = b""
+        sock = None
+        while not self._stop.is_set():
+            if sock is None:
+                try:
+                    sock = socket.create_connection((self.host, self.port), timeout=3.0)
+                    sock.settimeout(1.0)
+                    buf = b""
+                except OSError:
+                    self.errors += 1
+                    time.sleep(1.0)  # AP not joined yet, or camera not up
+                    continue
+            try:
+                chunk = sock.recv(512)
+            except socket.timeout:
+                continue
+            except OSError:
+                chunk = b""
+            if not chunk:  # peer closed; drop and retry
+                try:
+                    sock.close()
+                except OSError:
+                    pass
+                sock = None
+                continue
+            buf += chunk
+            while b"\n" in buf:
+                raw, buf = buf.split(b"\n", 1)
+                line = raw.decode("ascii", "replace").strip()
+                if line.startswith("READY"):
+                    self.ready = True
+                    continue
+                if line.startswith("ERR"):
+                    self.errors += 1
+                    continue
+                v = parse_fv(line)
+                if v is None:
+                    continue
+                with self._lock:
+                    self._latest = v
+                    self._at = time.monotonic()
+                    self.frames += 1
+        if sock is not None:
+            try:
+                sock.close()
+            except OSError:
+                pass
+
+    def latest(self, max_age: float = 1.0) -> np.ndarray | None:
+        with self._lock:
+            if self._latest is None or (time.monotonic() - self._at) > max_age:
+                return None
+            return self._latest.copy()
+
+    def wait_ready(self, timeout: float = 10.0) -> bool:
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < timeout:
+            if self.latest(max_age=1.0) is not None:
+                return True
+            time.sleep(0.1)
+        return False
+
+    def close(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=2.0)
