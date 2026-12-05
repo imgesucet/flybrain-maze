@@ -529,7 +529,7 @@ def test_the_card_offers_the_new_choices():
     spec = flydeck.SPEC
     assert flydeck.CAMERAS == R.CAMERA_SOURCES
     cam = next(o for o in spec.options if o.name == "camera")
-    assert cam.default == "auto" and set(cam.choices) == {"auto", "module", "robot", "usb"}
+    assert cam.default == "auto" and set(cam.choices) == {"auto", "module", "robot", "usb", "flycam"}
     onboard = next(o for o in spec.options if o.name == "onboard")
     assert onboard.type == "bool" and onboard.default is False
     assert any("firmware/bittle/fly_pursuit" in n for n in spec.needs)

@@ -183,7 +183,7 @@ footer { max-width: 1500px; margin: 0 auto; padding: 0 24px 24px; color: var(--i
       <div class="readout"><div class="k" id="k-rate">Turning</div><div class="v num" id="ro-rate">—</div><div class="s" id="ro-rate-side"></div></div>
     </div>
     <p class="note sim-only">Drag the target around the ring, or click the arena and press <kbd>←</kbd> <kbd>→</kbd> (Shift: 15°). The shaded wedge is what the camera can see.</p>
-    <p class="note robot-only hidden">The body stays still and the head turns. The shaded wedge is what the camera sees (its width is assumed), the dashed lines are the head's turn limit, and the marker is where the camera last reported the face. It cannot be dragged: move in front of the robot instead.</p>
+    <p class="note robot-only hidden">The body stays still and the head turns. The shaded wedge is what the camera sees (its width is assumed), the dashed lines are the head's turn limit, and the marker is where the camera last reported the red object. It cannot be dragged: move in front of the robot instead.</p>
     <p class="note robot-only hidden" id="module-note"></p>
     <p class="note robot-only hidden" id="link-note"></p>
   </section>
@@ -337,7 +337,7 @@ function drawArena() {
     g.strokeStyle = css["--surface"]; g.lineWidth = 3; g.stroke();
     g.fillStyle = css["--surface"]; g.beginPath(); g.arc(tx, ty, 4, 0, 2 * Math.PI); g.fill();
   } else {
-    text(g, robot ? "no face reported" : "no target", cx, cy + R * 0.62, "center");
+    text(g, robot ? "no red object reported" : "no target", cx, cy + R * 0.62, "center");
   }
 }
 
@@ -358,10 +358,10 @@ function robotCamera(f) {
   if (f.attention && f.camera_lines === 0) return ["warn", f.attention];
   const age = f.camera_age_s == null ? "" : f.camera_age_s.toFixed(1) + " s ago";
   const score = f.camera_score == null ? "" : ", score " + Math.round(f.camera_score);
-  if (f.camera === "seen") return ["ok", "The camera sees the face (last report " + age + score + ")"];
-  if (f.camera === "centred") return ["ok", "Seen " + age + ", centred: a still face sends nothing"];
+  if (f.camera === "seen") return ["ok", "The camera sees the red object (last report " + age + score + ")"];
+  if (f.camera === "centred") return ["ok", "Seen " + age + ", centred: a still red object sends nothing"];
   if (f.camera === "lost") return ["warn", (f.camera_source !== "robot" && f.camera_age_s != null && f.camera_age_s < 1
-      ? "No face in the camera's latest frame" : "Lost" + (age ? " (last report " + age + ")" : "")) +
+      ? "No red object in the camera's latest frame" : "Lost" + (age ? " (last report " + age + ")" : "")) +
     (f.hold ? ": the head holds where it is" : ": the circuit gets no target")];
   return ["", "Waiting for the camera's first report: move in front of it"];
 }
@@ -376,16 +376,16 @@ function moduleText(m) {
   const errs = Object.entries(m.errors || {}).map(([k, v]) => k + " " + v).join(", ");
   return "Camera module: " + (m.camera === "running" ? "camera running" : m.camera === "stopped" ? "camera stopped" : "camera not started yet") +
     (m.starts ? " (start " + m.starts + " since power-on)" : "") +
-    " · " + m.results + " result lines, " + m.faces + " with a face · " + m.missing +
+    " · " + m.results + " result lines, " + m.red objects + " with a red object · " + m.missing +
     " missing between sequence numbers (lost on the link, or skipped by the robot)" +
     " · errors since power-on: " + (errs || "none") + "." + autostartText(m);
 }
-// The module's saved "follow a face after power-on" setting ("@FP auto 0/1;", newer builds only).
+// The module's saved "follow a red object after power-on" setting ("@FP auto 0/1;", newer builds only).
 function autostartText(m) {
-  if (m.autostart === true) return " After power-on this robot follows a face by itself: it beeps three times, sits and moves its head." +
+  if (m.autostart === true) return " After power-on this robot follows a red object by itself: it beeps three times, sits and moves its head." +
     (m.autostarted ? " It did so at this power-on." : "") +
-    " Switch this off with fly-pursuit --autostart off, or in Flydeck: Robot: follow a face after power-on: off.";
-  if (m.autostart === false) return " Follow a face after power-on: off.";
+    " Switch this off with fly-pursuit --autostart off, or in Flydeck: Robot: follow a red object after power-on: off.";
+  if (m.autostart === false) return " Follow a red object after power-on: off.";
   return "";
 }
 
@@ -393,11 +393,11 @@ function renderArena() {
   const robot = frame.mode === "robot";
   const [cls, label] = robot ? robotCamera(frame) : (CAMERA[frame.camera] || ["", frame.camera]);
   $("cam-dot").className = "dot " + cls; $("cam-text").textContent = label;
-  $("k-err").textContent = robot ? "Face, seen from the head" : "Bearing error";
+  $("k-err").textContent = robot ? "Red object, seen from the head" : "Bearing error";
   $("k-rate").textContent = robot ? "Head turning" : "Turning";
   const e = frame.error_deg;
   $("ro-err").innerHTML = e == null ? "—" : sgn(e) + "<small>°</small>";
-  $("ro-err-side").textContent = (e == null ? (robot ? "no face" : "no target") : Math.abs(e) < 0.5 ? "straight ahead" : e > 0 ? "to the left" : "to the right") +
+  $("ro-err-side").textContent = (e == null ? (robot ? "no red object" : "no target") : Math.abs(e) < 0.5 ? "straight ahead" : e > 0 ? "to the left" : "to the right") +
     (robot && frame.raw_bearing_deg != null ? " · camera measured " + sgn(frame.raw_bearing_deg) + "°, before the head turned since" : "");
   const r = frame.rate_deg_s;
   $("ro-rate").innerHTML = sgn(r) + "<small>°/s</small>";
@@ -561,8 +561,8 @@ function renderCircuitNote() {
   if (ob) {
     $("onboard-note").textContent = "The robot runs this circuit (264 of its 265 neurons; the one left out cannot change the turn) on its own board. " +
       "This panel is the same circuit recomputed on the laptop from the bearing the robot reports (b=), for display: the activity is not read from the robot. " +
-      "The robot's own turn command is the one its firmware prints: t= " + num(ob.turn_deg_s) + "°/s" + (ob.hold ? " (holding: no face for 3 s)" : "") +
-      ", pan target p= " + num(ob.pan_deg) + "°, bearing b= " + (ob.bearing_deg == null ? "none (no face)" : num(ob.bearing_deg) + "°") +
+      "The robot's own turn command is the one its firmware prints: t= " + num(ob.turn_deg_s) + "°/s" + (ob.hold ? " (holding: no red object for 3 s)" : "") +
+      ", pan target p= " + num(ob.pan_deg) + "°, bearing b= " + (ob.bearing_deg == null ? "none (no red object)" : num(ob.bearing_deg) + "°") +
       ". Recomputed here: " + num(ob.shadow_cmd_deg_s) + "°/s; difference " + num(ob.difference_deg_s) + "°/s" +
       (ob.mean_abs_difference_deg_s == null ? "" : ", mean " + ob.mean_abs_difference_deg_s.toFixed(1) + " and largest " + ob.max_abs_difference_deg_s.toFixed(1) + "°/s over " + ob.results + " results") +
       ". They differ a little because the laptop times the steps by when the lines arrive.";
@@ -706,16 +706,16 @@ function renderMode() {
   $("arena").style.cursor = robot ? "default" : "";
   $("h-arena").textContent = robot ? "The robot, seen from above" : "Arena, seen from above";
   $("subtitle").textContent = robot
-    ? "A circuit of 265 neurons from the fly connectome turns the robot dog's head toward a face seen by its camera"
+    ? "A circuit of 265 neurons from the fly connectome turns the robot dog's head toward a red object seen by its camera"
     : "A circuit of 265 neurons from the fly connectome turns a simulated robot dog toward a target";
   $("lg-turn").textContent = robot ? "Turn the head makes (°/s)" : "Turn the robot makes (°/s)";
   $("lg-limit").textContent = robot ? "Head's turn limit" : "Robot's turn limit";
   $("lg-band").textContent = !robot ? "Camera does not see the target (thin: a dropped frame)"
-    : frame.camera_source === "robot" ? "No fresh camera report (a still face, or none)" : "The camera sees no face";
+    : frame.camera_source === "robot" ? "No fresh camera report (a still red object, or none)" : "The camera sees no red object";
   $("k-view").textContent = robot ? "With a bearing" : "In view";
   $("lg-cmd").textContent = frame.onboard ? "Turn command (the robot's own, t=)" : "Turn command";
   $("stats-note").textContent = robot
-    ? "Since the last reset. Mean and within 10° are counted while the circuit has a bearing; the error is the face's bearing from the head."
+    ? "Since the last reset. Mean and within 10° are counted while the circuit has a bearing; the error is the red object's bearing from the head."
     : "Since the last reset, counted only while there is a target.";
 }
 
@@ -740,10 +740,10 @@ function renderControls() {
     $("notice-title").textContent = frame.onboard ? "Running on the robot: the robot computes." : "Running on the robot.";
     $("rig-text").textContent = "Only the head turns. The camera's field of view (" + rg.camera_fov_deg +
       "° across) is not properly measured. " + (src === "robot"
-        ? "Through the stock camera module the camera reports a position only when it changes, so a still face sends nothing: " +
+        ? "Through the stock camera module the camera reports a position only when it changes, so a still red object sends nothing: " +
           "a bearing within ±" + rg.centre_deg + "° is kept, a larger one counts as lost after " + rg.stale_s + " s"
         : (src === "module" ? "Read by our firmware module, the camera" : "On its own USB cable the camera") +
-          " reports every frame and says when it sees no face: that is lost at once, and so is no report for " + rg.stale_s + " s") +
+          " reports every frame and says when it sees no red object: that is lost at once, and so is no report for " + rg.stale_s + " s") +
       ", and after " + rg.hold_after_s + " s lost the head holds where it is. Head limits: " + rg.max_turn_deg_s +
       "°/s, ±" + frame.pan_limit_deg + "°, turn gain " + rg.gain + ". " + (frame.onboard
         ? "The robot's board runs the circuit and moves the head itself, correcting the bearing for its own head turn; the laptop only listens."
@@ -790,7 +790,7 @@ function pointerBearing(e) {
   const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
   return Math.atan2(-x, -y) * 180 / Math.PI;
 }
-const fixedTarget = () => frame && frame.mode === "robot";  // the robot's target is the face
+const fixedTarget = () => frame && frame.mode === "robot";  // the robot's target is the red object
 $("arena").addEventListener("pointerdown", (e) => {
   if (fixedTarget()) return;
   dragging = true; $("arena").setPointerCapture(e.pointerId);

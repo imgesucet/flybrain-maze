@@ -176,6 +176,34 @@ def build_parser() -> argparse.ArgumentParser:
         "sits and moves its head toward a face by itself (needs the newer build of "
         "firmware/bittle/fly_pursuit). off: it no longer does. A normal run does not change it",
     )
+    rb.add_argument(
+        "--mock-robot",
+        action="store_true",
+        help="a simulated robot with the real camera (try --camera flycam without the dog)",
+    )
+    rb.add_argument("--flycam-name", default="FlyCam", help="--camera flycam: its Bluetooth name")
+    rb.add_argument(
+        "--flycam-mount",
+        choices=("auto", "head", "body"),
+        default="auto",
+        help="--camera flycam: head = turns with the head (in the mouth); body = fixed to the "
+        "body or a table (auto: body with --mock-robot, else head)",
+    )
+    rb.add_argument(
+        "--flycam-port", default=None, help="--camera flycam: read it over its USB cable instead"
+    )
+    rb.add_argument(
+        "--flycam-axis",
+        choices=("x", "y"),
+        default="x",
+        help="--camera flycam: y if the camera is mounted on its side",
+    )
+    rb.add_argument("--flycam-width", type=int, default=320, help="--camera flycam: POS x range")
+    rb.add_argument(
+        "--flycam-flip",
+        action="store_true",
+        help="--camera flycam: the image is mirrored (red on the dog's left shows as right)",
+    )
     rb.add_argument("--boot-timeout", type=float, default=12.0, help=argparse.SUPPRESS)
     rb.add_argument("--camera-timeout", type=float, default=14.0, help=argparse.SUPPRESS)
     return ap
@@ -192,6 +220,8 @@ def main(argv: list[str] | None = None, make_transport: Callable[[], object] | N
     """``make_transport`` replaces the real link (tests pass a fake robot)."""
     a = build_parser().parse_args(argv)
     robot = not a.mock
+    if a.mock_robot and (a.mock or a.port is not None or a.ble is not None):
+        return fail(2, "--mock-robot replaces the robot: no --mock, --port or --ble")
     if a.mock and (a.port is not None or a.ble is not None):
         return fail(2, "choose the simulator (--mock) or a robot (--port / --ble), not both")
     if a.port is not None and a.ble is not None:
@@ -335,6 +365,10 @@ def _real_transport(a: argparse.Namespace) -> Callable[[], object]:
     from flybrain_edge.bittle import TransportError, find_serial_ports, open_transport
 
     def make():
+        if getattr(a, "mock_robot", False):
+            from flybrain_edge.bittle import MockTransport
+
+            return MockTransport()
         port = a.port
         if a.ble is None and port is None and a.camera == "usb" and a.camera_port:
             from .usbcam import same_device
@@ -364,10 +398,22 @@ def _run(a: argparse.Namespace, stop: threading.Event, cfg, make_transport) -> i
             from .robot import HeadRig
             from .usbcam import UsbCameraReader
 
-            kind = {"usb": UsbCameraReader, "robot": CameraReader}.get(
-                cfg.camera_source, ModuleReader
-            )
-            reader = kind(fov_deg=cfg.camera_fov_deg)
+            from .flycam import FlyCamReader
+
+            if cfg.camera_source == "flycam":
+                reader = FlyCamReader(
+                    fov_deg=cfg.camera_fov_deg,
+                    flip=a.flycam_flip,
+                    width=a.flycam_width,
+                    axis=a.flycam_axis,
+                    body=a.flycam_mount == "body"
+                    or (a.flycam_mount == "auto" and a.mock_robot),
+                )
+            else:
+                kind = {"usb": UsbCameraReader, "robot": CameraReader}.get(
+                    cfg.camera_source, ModuleReader
+                )
+                reader = kind(fov_deg=cfg.camera_fov_deg)
 
             def attention(text):
                 if text is None:  # the reason went away
@@ -445,6 +491,7 @@ SOURCE_TEXT = {
     "module": "camera read by our firmware module, the laptop computes",
     "robot": "camera through the robot's stock camera module",
     "usb": "camera on its own USB cable",
+    "flycam": "FlyCam over its own Bluetooth link, it finds the red itself",
 }
 
 
@@ -518,7 +565,8 @@ def _run_robot(a, stop, cfg, make_transport, app, rig, reader, url) -> int:
         start_robot_for_usb_camera,
     )
 
-    usb_cam = cfg.camera_source == "usb"
+    usb_cam = cfg.camera_source in ("usb", "flycam")
+    flycam = cfg.camera_source == "flycam"
     if cfg.onboard:
         how = "the robot computes: the circuit in its firmware turns the head"
     else:
@@ -539,7 +587,7 @@ def _run_robot(a, stop, cfg, make_transport, app, rig, reader, url) -> int:
         return 0
 
     camera_port = None
-    if usb_cam:
+    if usb_cam and not flycam:
         status.state("connecting", "looking for the camera on its USB cable")
         camera_port = a.camera_port or usbcam.find_camera_port(skip=[a.port])
         if camera_port is None:
@@ -577,7 +625,25 @@ def _run_robot(a, stop, cfg, make_transport, app, rig, reader, url) -> int:
             status.state("starting", "voice off, the robot sits, camera on its cable")
             notes = start_robot_for_usb_camera(b)
             why = None
-            if not stop.is_set():
+            if not stop.is_set() and flycam:
+                from .flycam import FlyCamLink
+
+                status.state("starting", f"connecting to {a.flycam_name} over Bluetooth")
+                if a.flycam_port:
+                    from .flycam import FlyCamSerial
+
+                    cam = FlyCamSerial(reader, a.flycam_port)
+                else:
+                    cam = FlyCamLink(reader, a.flycam_name)
+                try:
+                    cam.start()
+                    rig.camera = cam
+                    print(f"fly-pursuit: {a.flycam_name} connected over Bluetooth", flush=True)
+                except Exception as e:  # noqa: BLE001
+                    why = str(e)
+                    cam.stop()
+                    cam = None
+            elif not stop.is_set():
                 cam = usbcam.UsbCamera(camera_port, reader)
                 try:
                     cam.start()

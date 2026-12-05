@@ -1,0 +1,330 @@
+{
+ "shots_1": {
+  "people": 20,
+  "shots": 1,
+  "tricks": [
+   "swipe_lr",
+   "swipe_rl",
+   "tap",
+   "double_tap",
+   "hold",
+   "poke_left",
+   "poke_right"
+  ],
+  "chance": 0.14285714285714285,
+  "models": {
+   "fly_mb_connectome": {
+    "final_accuracy": 0.7996428571428571,
+    "final_accuracy_sd": 0.0783592915449634,
+    "first_trick_after_all": 0.7699999999999999,
+    "accuracy_curve": [
+     1.0,
+     0.961,
+     0.889,
+     0.768,
+     0.777,
+     0.793,
+     0.8
+    ],
+    "ms_to_learn_one_trick_laptop": 0.06664369429927319,
+    "fixed_weights_from_connectome": 10592,
+    "learned_weights_per_trick_bits": 2372,
+    "macs_inference": 11425,
+    "ops_learning_one_trick": 119,
+    "memory_bytes_int8": 27196
+   },
+   "fly_mb_shuffled": {
+    "final_accuracy": 0.8167857142857144,
+    "final_accuracy_sd": 0.07025009986193789,
+    "first_trick_after_all": 0.7899999999999999,
+    "accuracy_curve": [
+     1.0,
+     0.98,
+     0.914,
+     0.791,
+     0.805,
+     0.819,
+     0.817
+    ],
+    "ms_to_learn_one_trick_laptop": 0.060343768979821875,
+    "fixed_weights_from_connectome": 10592,
+    "learned_weights_per_trick_bits": 2372,
+    "macs_inference": 11425,
+    "ops_learning_one_trick": 119,
+    "memory_bytes_int8": 27196
+   },
+   "fly_mb_random_dense": {
+    "final_accuracy": 0.8503571428571428,
+    "final_accuracy_sd": 0.06536690013036461,
+    "first_trick_after_all": 0.825,
+    "accuracy_curve": [
+     1.0,
+     0.984,
+     0.934,
+     0.825,
+     0.828,
+     0.845,
+     0.85
+    ],
+    "ms_to_learn_one_trick_laptop": 0.061228542888004854,
+    "fixed_weights_from_connectome": 0,
+    "learned_weights_per_trick_bits": 2372,
+    "macs_inference": 131293,
+    "ops_learning_one_trick": 119,
+    "memory_bytes_int8": 147064
+   },
+   "fly_mb_no_apl": {
+    "final_accuracy": 0.8482142857142858,
+    "final_accuracy_sd": 0.08046025130967667,
+    "first_trick_after_all": 0.8225,
+    "accuracy_curve": [
+     1.0,
+     0.986,
+     0.924,
+     0.839,
+     0.82,
+     0.841,
+     0.848
+    ],
+    "ms_to_learn_one_trick_laptop": 0.03837023188160466,
+    "fixed_weights_from_connectome": 10592,
+    "learned_weights_per_trick_bits": 2372,
+    "macs_inference": 27196,
+    "ops_learning_one_trick": 2372,
+    "memory_bytes_int8": 27196
+   },
+   "mlp_online": {
+    "final_accuracy": 0.2375,
+    "final_accuracy_sd": 0.05623724345147447,
+    "first_trick_after_all": 0.0,
+    "accuracy_curve": [
+     1.0,
+     0.5,
+     0.333,
+     0.25,
+     0.209,
+     0.169,
+     0.238
+    ],
+    "ms_to_learn_one_trick_laptop": 3.916008631183234,
+    "trained_params": 3591,
+    "macs_inference": 3520,
+    "macs_learning_total": 13977600,
+    "memory_bytes_int8": 3591
+   },
+   "mlp_replay": {
+    "final_accuracy": 0.8432142857142857,
+    "final_accuracy_sd": 0.08211101867444529,
+    "first_trick_after_all": 0.8175000000000001,
+    "accuracy_curve": [
+     1.0,
+     0.971,
+     0.9,
+     0.812,
+     0.826,
+     0.848,
+     0.843
+    ],
+    "ms_to_learn_one_trick_laptop": 4.686073808365369,
+    "trained_params": 3591,
+    "macs_inference": 3520,
+    "macs_learning_total": 56985600,
+    "memory_bytes_int8": 3927
+   },
+   "nearest_neighbour": {
+    "final_accuracy": 0.8225,
+    "final_accuracy_sd": 0.08815787670134641,
+    "first_trick_after_all": 0.7899999999999999,
+    "accuracy_curve": [
+     1.0,
+     0.965,
+     0.899,
+     0.8,
+     0.806,
+     0.815,
+     0.822
+    ],
+    "ms_to_learn_one_trick_laptop": 0.0004517691974927272,
+    "macs_inference": 336,
+    "macs_learning_total": 0,
+    "memory_bytes_int8": 336
+   }
+  },
+  "pack": {
+   "source": "FlyWire FAFB v783 (Dorkenwald et al. 2024; Schlegel et al. 2024), CC BY 4.0",
+   "side": "right",
+   "min_syn": 3,
+   "n_pn": 139,
+   "n_kc_connected": 2372,
+   "n_glomeruli": 55,
+   "pn_kc_synapses": 139260,
+   "glomeruli_per_kc_mean": 4.465430016863406,
+   "apl_to_kc_synapses": 45144,
+   "kc_to_apl_synapses": 56265
+  }
+ },
+ "shots_3": {
+  "people": 20,
+  "shots": 3,
+  "tricks": [
+   "swipe_lr",
+   "swipe_rl",
+   "tap",
+   "double_tap",
+   "hold",
+   "poke_left",
+   "poke_right"
+  ],
+  "chance": 0.14285714285714285,
+  "models": {
+   "fly_mb_connectome": {
+    "final_accuracy": 0.9089285714285713,
+    "final_accuracy_sd": 0.031206602519600352,
+    "first_trick_after_all": 0.9,
+    "accuracy_curve": [
+     1.0,
+     0.99,
+     0.949,
+     0.881,
+     0.894,
+     0.903,
+     0.909
+    ],
+    "ms_to_learn_one_trick_laptop": 0.17519825653705215,
+    "fixed_weights_from_connectome": 10592,
+    "learned_weights_per_trick_bits": 2372,
+    "macs_inference": 11425,
+    "ops_learning_one_trick": 119,
+    "memory_bytes_int8": 27196
+   },
+   "fly_mb_shuffled": {
+    "final_accuracy": 0.9182142857142856,
+    "final_accuracy_sd": 0.03307960404965019,
+    "first_trick_after_all": 0.9099999999999998,
+    "accuracy_curve": [
+     1.0,
+     0.991,
+     0.962,
+     0.901,
+     0.908,
+     0.915,
+     0.918
+    ],
+    "ms_to_learn_one_trick_laptop": 0.16642859638003366,
+    "fixed_weights_from_connectome": 10592,
+    "learned_weights_per_trick_bits": 2372,
+    "macs_inference": 11425,
+    "ops_learning_one_trick": 119,
+    "memory_bytes_int8": 27196
+   },
+   "fly_mb_random_dense": {
+    "final_accuracy": 0.9371428571428572,
+    "final_accuracy_sd": 0.03018649515587921,
+    "first_trick_after_all": 0.9274999999999999,
+    "accuracy_curve": [
+     1.0,
+     0.992,
+     0.972,
+     0.919,
+     0.924,
+     0.932,
+     0.937
+    ],
+    "ms_to_learn_one_trick_laptop": 0.16345887935520814,
+    "fixed_weights_from_connectome": 0,
+    "learned_weights_per_trick_bits": 2372,
+    "macs_inference": 131293,
+    "ops_learning_one_trick": 119,
+    "memory_bytes_int8": 147064
+   },
+   "fly_mb_no_apl": {
+    "final_accuracy": 0.9410714285714283,
+    "final_accuracy_sd": 0.02987004164300916,
+    "first_trick_after_all": 0.9274999999999999,
+    "accuracy_curve": [
+     1.0,
+     0.995,
+     0.969,
+     0.931,
+     0.927,
+     0.935,
+     0.941
+    ],
+    "ms_to_learn_one_trick_laptop": 0.0976562441792339,
+    "fixed_weights_from_connectome": 10592,
+    "learned_weights_per_trick_bits": 2372,
+    "macs_inference": 27196,
+    "ops_learning_one_trick": 2372,
+    "memory_bytes_int8": 27196
+   },
+   "mlp_online": {
+    "final_accuracy": 0.22178571428571434,
+    "final_accuracy_sd": 0.059994685138751745,
+    "first_trick_after_all": 0.0,
+    "accuracy_curve": [
+     1.0,
+     0.5,
+     0.333,
+     0.25,
+     0.203,
+     0.167,
+     0.222
+    ],
+    "ms_to_learn_one_trick_laptop": 11.63383096947135,
+    "trained_params": 3591,
+    "macs_inference": 3520,
+    "macs_learning_total": 41932800,
+    "memory_bytes_int8": 3591
+   },
+   "mlp_replay": {
+    "final_accuracy": 0.9428571428571428,
+    "final_accuracy_sd": 0.033197000110349296,
+    "first_trick_after_all": 0.9325000000000001,
+    "accuracy_curve": [
+     1.0,
+     0.994,
+     0.961,
+     0.924,
+     0.93,
+     0.931,
+     0.943
+    ],
+    "ms_to_learn_one_trick_laptop": 15.828460457435408,
+    "trained_params": 3591,
+    "macs_inference": 3520,
+    "macs_learning_total": 470937600,
+    "memory_bytes_int8": 4599
+   },
+   "nearest_neighbour": {
+    "final_accuracy": 0.9285714285714285,
+    "final_accuracy_sd": 0.03410667538946664,
+    "first_trick_after_all": 0.925,
+    "accuracy_curve": [
+     1.0,
+     0.995,
+     0.962,
+     0.901,
+     0.912,
+     0.919,
+     0.929
+    ],
+    "ms_to_learn_one_trick_laptop": 0.0006984985832657133,
+    "macs_inference": 1008,
+    "macs_learning_total": 0,
+    "memory_bytes_int8": 1008
+   }
+  },
+  "pack": {
+   "source": "FlyWire FAFB v783 (Dorkenwald et al. 2024; Schlegel et al. 2024), CC BY 4.0",
+   "side": "right",
+   "min_syn": 3,
+   "n_pn": 139,
+   "n_kc_connected": 2372,
+   "n_glomeruli": 55,
+   "pn_kc_synapses": 139260,
+   "glomeruli_per_kc_mean": 4.465430016863406,
+   "apl_to_kc_synapses": 45144,
+   "kc_to_apl_synapses": 56265
+  }
+ }
+}

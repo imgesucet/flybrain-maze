@@ -1,0 +1,436 @@
+{
+ "bench_episodes": 96,
+ "models": {
+  "fly_connectome": {
+   "scores": {
+    "all": {
+     "hit_rate": 1.0,
+     "fa_per_min": 2.2707491050454824,
+     "latency_ms": 78.6179787137826,
+     "side_acc": 0.875
+    },
+    "normal": {
+     "hit_rate": 1.0,
+     "fa_per_min": 1.134884859708917,
+     "latency_ms": 82.1393881590818,
+     "side_acc": 0.8
+    },
+    "noisy": {
+     "hit_rate": 1.0,
+     "fa_per_min": 3.4075940043457695,
+     "latency_ms": 75.09656926848342,
+     "side_acc": 0.95
+    }
+   },
+   "trained_params": 11,
+   "fixed_connectome_weights": 2212,
+   "macs_per_step": 8848,
+   "train_episodes": 66,
+   "us_per_step_laptop": 58.27327101724222
+  },
+  "fly_rewired": {
+   "scores": {
+    "all": {
+     "hit_rate": 0.8333333333333334,
+     "fa_per_min": 1.1353745525227412,
+     "latency_ms": 101.44633295128584,
+     "side_acc": 0.71875
+    },
+    "normal": {
+     "hit_rate": 0.8333333333333334,
+     "fa_per_min": 0.0,
+     "latency_ms": 103.13542424268414,
+     "side_acc": 0.6875
+    },
+    "noisy": {
+     "hit_rate": 0.8333333333333334,
+     "fa_per_min": 2.271729336230513,
+     "latency_ms": 99.75724165988755,
+     "side_acc": 0.75
+    }
+   },
+   "trained_params": 11
+  },
+  "fly_random": {
+   "scores": {
+    "all": {
+     "hit_rate": 0.0,
+     "fa_per_min": 0.0,
+     "latency_ms": NaN,
+     "side_acc": NaN
+    },
+    "normal": {
+     "hit_rate": 0.0,
+     "fa_per_min": 0.0,
+     "latency_ms": NaN,
+     "side_acc": NaN
+    },
+    "noisy": {
+     "hit_rate": 0.0,
+     "fa_per_min": 0.0,
+     "latency_ms": NaN,
+     "side_acc": NaN
+    }
+   },
+   "trained_params": 11
+  },
+  "prox_threshold": {
+   "scores": {
+    "all": {
+     "hit_rate": 1.0,
+     "fa_per_min": 2.2707491050454824,
+     "latency_ms": 120.77341258089443,
+     "side_acc": 0.875
+    },
+    "normal": {
+     "hit_rate": 1.0,
+     "fa_per_min": 2.269769719417834,
+     "latency_ms": 120.09717263541869,
+     "side_acc": 0.9
+    },
+    "noisy": {
+     "hit_rate": 1.0,
+     "fa_per_min": 2.271729336230513,
+     "latency_ms": 121.44965252637019,
+     "side_acc": 0.85
+    }
+   },
+   "trained_params": 1,
+   "macs_per_step": 2
+  },
+  "looming_threshold": {
+   "scores": {
+    "all": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.37845818417424704,
+     "latency_ms": 61.318814983157424,
+     "side_acc": 1.0
+    },
+    "normal": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.0,
+     "latency_ms": 63.46258756320268,
+     "side_acc": 1.0
+    },
+    "noisy": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.7572431120768376,
+     "latency_ms": 59.17504240311219,
+     "side_acc": 1.0
+    }
+   },
+   "trained_params": 1,
+   "macs_per_step": 2
+  },
+  "gru_66": {
+   "scores": {
+    "all": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.37845818417424704,
+     "latency_ms": 51.532530585774076,
+     "side_acc": 1.0
+    },
+    "normal": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.3782949532363057,
+     "latency_ms": 51.10636073758242,
+     "side_acc": 1.0
+    },
+    "noisy": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.3786215560384188,
+     "latency_ms": 51.95870043396573,
+     "side_acc": 1.0
+    }
+   },
+   "seeds": 2,
+   "trained_params": 1121,
+   "macs_per_step": 1024,
+   "train_episodes": 66
+  },
+  "gru_big": {
+   "scores": {
+    "all": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.0,
+     "latency_ms": 56.80068305255009,
+     "side_acc": 1.0
+    },
+    "normal": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.0,
+     "latency_ms": 60.72629193402234,
+     "side_acc": 1.0
+    },
+    "noisy": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.0,
+     "latency_ms": 52.87507417107784,
+     "side_acc": 1.0
+    }
+   },
+   "seeds": 2,
+   "trained_params": 1121,
+   "macs_per_step": 1024,
+   "train_episodes": 324
+  },
+  "mlp_66": {
+   "scores": {
+    "all": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.6623018223049324,
+     "latency_ms": 43.03637488206437,
+     "side_acc": 1.0
+    },
+    "normal": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.3782949532363057,
+     "latency_ms": 35.81952612255761,
+     "side_acc": 1.0
+    },
+    "noisy": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.946553890096047,
+     "latency_ms": 50.253223641571125,
+     "side_acc": 1.0
+    }
+   },
+   "seeds": 2,
+   "trained_params": 2081,
+   "macs_per_step": 2016,
+   "train_episodes": 66
+  },
+  "mlp_big": {
+   "scores": {
+    "all": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.6623018223049324,
+     "latency_ms": 42.56959870814151,
+     "side_acc": 1.0
+    },
+    "normal": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.3782949532363057,
+     "latency_ms": 37.9568386913746,
+     "side_acc": 1.0
+    },
+    "noisy": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.9465538900960471,
+     "latency_ms": 47.18235872490842,
+     "side_acc": 1.0
+    }
+   },
+   "seeds": 2,
+   "trained_params": 2081,
+   "macs_per_step": 2016,
+   "train_episodes": 324
+  }
+ },
+ "data_curve": {
+  "gru": {
+   "4": {
+    "all": {
+     "hit_rate": 0.8229166666666666,
+     "fa_per_min": 9.272225512269053,
+     "latency_ms": 77.83114412961525,
+     "side_acc": 0.9259259259259259
+    },
+    "normal": {
+     "hit_rate": 0.8125,
+     "fa_per_min": 9.457373830907642,
+     "latency_ms": 68.40052596704635,
+     "side_acc": 0.9615384615384616
+    },
+    "noisy": {
+     "hit_rate": 0.8333333333333334,
+     "fa_per_min": 9.086917344922051,
+     "latency_ms": 86.12702678043982,
+     "side_acc": 0.8928571428571428
+    }
+   },
+   "8": {
+    "all": {
+     "hit_rate": 0.84375,
+     "fa_per_min": 2.2707491050454824,
+     "latency_ms": 39.24468454859341,
+     "side_acc": 0.9199999999999999
+    },
+    "normal": {
+     "hit_rate": 0.8333333333333333,
+     "fa_per_min": 2.269769719417834,
+     "latency_ms": 37.27484903866953,
+     "side_acc": 0.9583333333333333
+    },
+    "noisy": {
+     "hit_rate": 0.8541666666666667,
+     "fa_per_min": 2.271729336230513,
+     "latency_ms": 41.30198057968549,
+     "side_acc": 0.8846153846153846
+    }
+   },
+   "16": {
+    "all": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.4730727302178088,
+     "latency_ms": 62.209305424062855,
+     "side_acc": 0.9875
+    },
+    "normal": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.5674424298544585,
+     "latency_ms": 62.031899800831354,
+     "side_acc": 0.975
+    },
+    "noisy": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.3786215560384188,
+     "latency_ms": 62.386711047294355,
+     "side_acc": 1.0
+    }
+   },
+   "33": {
+    "all": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.4730727302178088,
+     "latency_ms": 51.2489742827308,
+     "side_acc": 1.0
+    },
+    "normal": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.5674424298544585,
+     "latency_ms": 50.53924813149588,
+     "side_acc": 1.0
+    },
+    "noisy": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.3786215560384188,
+     "latency_ms": 51.95870043396573,
+     "side_acc": 1.0
+    }
+   },
+   "66": {
+    "all": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.28384363813068525,
+     "latency_ms": 53.84883364809769,
+     "side_acc": 1.0
+    },
+    "normal": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.3782949532363057,
+     "latency_ms": 55.738966862229645,
+     "side_acc": 1.0
+    },
+    "noisy": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.1893107780192094,
+     "latency_ms": 51.95870043396573,
+     "side_acc": 1.0
+    }
+   }
+  },
+  "mlp": {
+   "4": {
+    "all": {
+     "hit_rate": 0.4583333333333333,
+     "fa_per_min": 0.18922909208712352,
+     "latency_ms": 73.62148940612379,
+     "side_acc": 0.9444444444444444
+    },
+    "normal": {
+     "hit_rate": 0.4583333333333333,
+     "fa_per_min": 0.0,
+     "latency_ms": 74.00047114670969,
+     "side_acc": 0.9444444444444444
+    },
+    "noisy": {
+     "hit_rate": 0.4583333333333333,
+     "fa_per_min": 0.3786215560384188,
+     "latency_ms": 73.24250766553787,
+     "side_acc": 0.9444444444444444
+    }
+   },
+   "8": {
+    "all": {
+     "hit_rate": 0.6770833333333334,
+     "fa_per_min": 1.229989098566303,
+     "latency_ms": 41.425630289954555,
+     "side_acc": 1.0
+    },
+    "normal": {
+     "hit_rate": 0.6666666666666666,
+     "fa_per_min": 0.7565899064726114,
+     "latency_ms": 41.445973886362495,
+     "side_acc": 1.0
+    },
+    "noisy": {
+     "hit_rate": 0.6875,
+     "fa_per_min": 1.7037970021728848,
+     "latency_ms": 41.37413068768497,
+     "side_acc": 1.0
+    }
+   },
+   "16": {
+    "all": {
+     "hit_rate": 0.9583333333333333,
+     "fa_per_min": 0.8515309143920559,
+     "latency_ms": 44.51437947071193,
+     "side_acc": 1.0
+    },
+    "normal": {
+     "hit_rate": 0.9583333333333333,
+     "fa_per_min": 0.7565899064726114,
+     "latency_ms": 43.287647152199845,
+     "side_acc": 1.0
+    },
+    "noisy": {
+     "hit_rate": 0.9583333333333333,
+     "fa_per_min": 0.9465538900960471,
+     "latency_ms": 45.74111178922402,
+     "side_acc": 1.0
+    }
+   },
+   "33": {
+    "all": {
+     "hit_rate": 0.9895833333333333,
+     "fa_per_min": 1.60844728274055,
+     "latency_ms": 45.65707774941117,
+     "side_acc": 1.0
+    },
+    "normal": {
+     "hit_rate": 1.0,
+     "fa_per_min": 1.5131798129452227,
+     "latency_ms": 40.7857023070369,
+     "side_acc": 1.0
+    },
+    "noisy": {
+     "hit_rate": 0.9791666666666667,
+     "fa_per_min": 1.7037970021728848,
+     "latency_ms": 50.58047104598424,
+     "side_acc": 1.0
+    }
+   },
+   "66": {
+    "all": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.6623018223049324,
+     "latency_ms": 43.03637488206437,
+     "side_acc": 1.0
+    },
+    "normal": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.3782949532363057,
+     "latency_ms": 35.81952612255761,
+     "side_acc": 1.0
+    },
+    "noisy": {
+     "hit_rate": 1.0,
+     "fa_per_min": 0.946553890096047,
+     "latency_ms": 50.253223641571125,
+     "side_acc": 1.0
+    }
+   }
+  }
+ }
+}

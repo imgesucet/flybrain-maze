@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fly tricks</title>
+<link rel="stylesheet" href="/assets/living-signal.css">
+<link rel="icon" href="/assets/neuraffica.svg">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.6 var(--font-body); }
+header { border-bottom: 1px solid var(--outline-variant); background: var(--paper); }
+.head { max-width: 680px; margin: 0 auto; padding: 20px 16px 18px; display: flex; gap: 14px; align-items: flex-start; }
+.head img { width: 28px; height: 28px; flex: none; margin-top: 2px; }
+h1 { font-family: var(--font-headline); font-weight: 600; font-size: 1.6rem; line-height: 1.15; margin: 4px 0 2px; letter-spacing: -0.01em; }
+main { max-width: 680px; margin: 0 auto; padding: 20px 16px 40px; }
+.muted { color: var(--ink-muted); }
+.tray { background: var(--surface-low); border-radius: var(--r-lg); padding: 14px; }
+.card { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--r-md); padding: 18px; }
+.label { font: 600 11px/1.3 var(--font-label); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-muted); margin: 0 0 12px; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; align-items: baseline; }
+dt { font: 600 10px/1.3 var(--font-label); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-muted); }
+dd { margin: 0; font: 500 14px/1.4 var(--font-label); font-variant-numeric: tabular-nums; color: var(--ink); }
+button { font: 600 11px/1 var(--font-label); letter-spacing: .12em; text-transform: uppercase; min-height: 36px;
+  padding: 0 18px; border-radius: var(--r-full); border: 1px solid var(--primary); cursor: pointer; margin-top: 18px;
+  background: linear-gradient(45deg, var(--primary-strong), var(--primary)); color: var(--on-primary); }
+button:hover { background: var(--primary-strong); }
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.warn:not(:empty) { margin-top: 14px; padding: 10px 12px; border-left: 4px solid var(--amber); background: var(--surface-low);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0; color: var(--ink); font-weight: 600; }
+
+main { max-width: 980px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+.tricks { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.trick { border: 1px solid var(--outline-variant); border-radius: var(--r-md); padding: 10px; background: var(--surface); }
+.trick.on { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary) inset; }
+.trick b { display: block; font: 600 14px/1.3 var(--font-label); }
+.trick small { color: var(--ink-muted); }
+.trick button, .row button { margin-top: 8px; min-height: 30px; padding: 0 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row button.alt { background: var(--surface); color: var(--primary); }
+canvas { width: 100%; display: block; border-radius: var(--r-sm); background: var(--surface-low); }
+table { width: 100%; border-collapse: collapse; font: 500 14px/1.5 var(--font-label); font-variant-numeric: tabular-nums; }
+td, th { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--outline-variant); }
+.big { font: 600 1.15rem/1.3 var(--font-headline); margin: 6px 0; min-height: 1.5em; }
+.log { font: 13px/1.5 var(--font-label); max-height: 220px; overflow: auto; }
+.log div { padding: 2px 0; border-bottom: 1px dashed var(--outline-variant); }
+.card { margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<header><div class="head">
+  <img src="/assets/neuraffica.svg" alt="" aria-hidden="true">
+  <div>
+    <div class="ls-eyebrow">Flydeck demo · mushroom body from FlyWire</div>
+    <h1>Fly tricks: one look, never forget</h1>
+    <div class="muted" id="phase">waiting for the robot...</div>
+  </div>
+</div></header>
+<main>
+  <div class="card">
+    <div class="label">Mode</div>
+    <div class="row">
+      <button id="play">Play</button>
+      <button id="quiz" class="alt">Quiz (live score)</button>
+      <button id="reset" class="alt">Forget all</button>
+      <button id="zero" class="alt">Zero the pose</button>
+      <span class="muted" id="mode"></span>
+    </div>
+    <div class="big" id="prompt"></div>
+  </div>
+  <div class="card">
+    <div class="label">The robot <span id="simtag"></span></div>
+    <canvas id="dog" width="900" height="300" style="height:auto;aspect-ratio:3/1"></canvas>
+    <div class="big" id="doing"></div>
+    <div class="warn" id="stale"></div>
+  </div>
+  <div class="card">
+    <div class="label" id="tricklabel">Tricks: press Teach, then show the robot a gesture once</div>
+    <div class="tricks" id="tricks"></div>
+  </div>
+  <div class="card" id="mockcard" hidden>
+    <div class="label">Simulated person: do a gesture</div>
+    <div class="row" id="mockbtns"></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="label" id="tracelabel">Sensor</div>
+      <canvas id="trace" width="440" height="150"></canvas>
+    </div>
+    <div class="card">
+      <div class="label">Kenyon cells: <span id="kcn"></span> (lit = active in the last gesture)</div>
+      <canvas id="kc" width="440" height="150"></canvas>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="label">Quiz score (same gestures, both models)</div>
+      <table><tr><th>Model</th><th>Correct</th><th>Accuracy</th><th>Learning cost so far</th></tr>
+        <tr><td>Fly mushroom body</td><td id="qf">-</td><td id="qfa">-</td><td id="cf">-</td></tr>
+        <tr><td>MLP (backprop)</td><td id="qm">-</td><td id="qma">-</td><td id="cm">-</td></tr></table>
+    </div>
+    <div class="card">
+      <div class="label">What happened</div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const post = (o) => fetch("/api/command", { method: "POST", body: JSON.stringify(o) });
+$("play").onclick = () => post({ action: "play" });
+$("quiz").onclick = () => post({ action: "quiz" });
+$("reset").onclick = () => post({ action: "reset" });
+$("zero").onclick = () => post({ action: "zero" });
+let built = false;
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || "#888";
+function build(f) {
+  $("tricks").innerHTML = f.tricks.map((t, i) =>
+    `<div class="trick" id="tr${i}"><b>${t}</b><small id="tc${i}">not taught</small><br><button data-i="${i}">Teach</button></div>`).join("");
+  document.querySelectorAll(".trick button").forEach(b => b.onclick = () => post({ action: "teach", slot: +b.dataset.i }));
+  if (f.mock) {
+    $("mockcard").hidden = false;
+    $("mockbtns").innerHTML = f.gestures.map((g, i) => `<button class="alt" data-g="${i}">${g.replace("_", " ")}</button>`).join("");
+    document.querySelectorAll("#mockbtns button").forEach(b => b.onclick = () => post({ action: "mock_gesture", gesture: +b.dataset.g }));
+  }
+  built = true;
+}
+function drawTrace(l, r, imu) {
+  const c = $("trace"), x = c.getContext("2d"), W = c.width, H = c.height;
+  x.clearRect(0, 0, W, H);
+  if (imu && imu.length) {
+    const cols = [css("--primary"), css("--amber") || "#d08a1a", css("--ink")], names = ["turn (yaw)", "nose (pitch)", "tilt (roll)"];
+    x.strokeStyle = css("--outline-variant"); x.lineWidth = 1; x.beginPath(); x.moveTo(0, H / 2); x.lineTo(W, H / 2); x.stroke();
+    imu.forEach((d, k) => {
+      x.strokeStyle = cols[k]; x.lineWidth = 2; x.beginPath();
+      d.forEach((v, i) => { const px = i / Math.max(d.length - 1, 1) * W, py = H / 2 - v * (H / 2 - 6); i ? x.lineTo(px, py) : x.moveTo(px, py); });
+      x.stroke(); x.fillStyle = cols[k]; x.font = "600 11px sans-serif"; x.fillText(names[k], 6 + k * 110, 14);
+    });
+    return;
+  }
+  [[l, []], [r, [6, 4]]].forEach(([d, dash]) => {
+    x.setLineDash(dash); x.strokeStyle = css("--primary"); x.lineWidth = 2; x.beginPath();
+    d.forEach((v, i) => { const px = i / Math.max(d.length - 1, 1) * W, py = H - 6 - v * (H - 12); i ? x.lineTo(px, py) : x.moveTo(px, py); });
+    x.stroke();
+  });
+  x.setLineDash([]);
+}
+function drawKC(active, n) {
+  const c = $("kc"), x = c.getContext("2d"), W = c.width, H = c.height;
+  const cols = Math.ceil(Math.sqrt(n * W / H)), rows = Math.ceil(n / cols), s = Math.min(W / cols, H / rows);
+  x.clearRect(0, 0, W, H);
+  x.fillStyle = css("--outline-variant");
+  for (let i = 0; i < n; i++) x.fillRect((i % cols) * s, Math.floor(i / cols) * s, s - 0.6, s - 0.6);
+  x.fillStyle = css("--primary");
+  active.forEach(i => x.fillRect((i % cols) * s - 1, Math.floor(i / cols) * s - 1, s + 1.4, s + 1.4));
+}
+const NAMES = { up: "standing", sit: "Sit", hi: "Say hi", str: "Stretch", buttUp: "Butt up", pee: "Pee", pick: "Pick up", _wag: "Head wag" };
+function pose(doing, t) {
+  // body tilt (deg, + = nose up), front/rear hip offsets (px, + = lower body), leg lifts, head pan, head down
+  const p = { tilt: 0, front: 0, rear: 0, pawF: 0, legR: 0, wag: 0, nod: 0 };
+  const k = Math.min(1, t / 0.4);
+  if (doing === "sit") { p.rear = 48 * k; }
+  if (doing === "hi") { p.rear = 48 * k; p.pawF = k * (50 + 20 * Math.sin(t * 9)); }
+  if (doing === "str") { p.front = 40 * k; }
+  if (doing === "buttUp") { p.front = 30 * k; p.rear = -12 * k; }
+  if (doing === "pee") { p.legR = 50 * k; }
+  if (doing === "pick") { p.nod = 30 * k * (0.6 + 0.4 * Math.sin(t * 4)); }
+  if (doing === "_wag") { p.wag = Math.sin(t * 9); }
+  return p;
+}
+function drawDog(f) {
+  const c = $("dog"), x = c.getContext("2d"), W = c.width, H = c.height;
+  const ink = css("--ink"), prim = css("--primary"), soft = css("--outline-variant"), amber = css("--amber") || "#e0a030";
+  x.clearRect(0, 0, W, H);
+  const floor = H - 30;
+  x.strokeStyle = soft; x.lineWidth = 2; x.beginPath(); x.moveTo(0, floor); x.lineTo(W, floor); x.stroke();
+  const p = pose(f.doing, f.doing_t);
+  const touch = f.sense === "touch";
+  const imu = f.imu || [0, 0, 0];
+  x.save();
+  if (touch) { x.translate(300, floor); x.rotate(-imu[1] * Math.PI / 180); x.translate(-300, -floor); }
+  const cx = 300, hipY = floor - 95;
+  const L = 150;
+  const fx = cx + L / 2, fy = hipY + p.front;
+  const rx = cx - L / 2, ry = hipY + p.rear;
+  // legs (two-segment), shoulder/hip to floor
+  const leg = (hx, hy, lift, back) => {
+    const footX = hx + (back ? -8 : 8) + lift * 0.6, footY = Math.min(floor, floor - lift);
+    const kx = (hx + footX) / 2 + (back ? -18 : 18), ky = (hy + footY) / 2;
+    x.strokeStyle = ink; x.lineWidth = 10; x.lineCap = "round";
+    x.beginPath(); x.moveTo(hx, hy); x.lineTo(kx, ky); x.lineTo(footX, footY); x.stroke();
+  };
+  leg(rx + 10, ry, p.legR, true); leg(fx - 10, fy, 0, false);
+  // body: yellow with black stripe
+  x.save(); x.translate((fx + rx) / 2, (fy + ry) / 2); x.rotate(Math.atan2(fy - ry, fx - rx));
+  x.fillStyle = "#f2c230"; x.strokeStyle = ink; x.lineWidth = 3;
+  x.beginPath(); x.roundRect(-L / 2 - 14, -24, L + 28, 48, 16); x.fill(); x.stroke();
+  x.fillStyle = ink; x.fillRect(-12, -24, 24, 48);
+  x.restore();
+  leg(rx - 6, ry + 4, 0, true); leg(fx + 6, fy + 4, p.pawF, false);
+  // head + double IR sensor (the bone) at the front
+  const hx = fx + 30, hy = fy - 30 + p.nod;
+  x.save(); x.translate(hx, hy); x.scale(1 - 0.35 * Math.abs(p.wag), 1);
+  x.fillStyle = "#f2c230"; x.strokeStyle = ink; x.lineWidth = 3;
+  x.beginPath(); x.roundRect(-26, -22, 56, 44, 12); x.fill(); x.stroke();
+  x.fillStyle = ink; x.beginPath(); x.arc(30 + 6, -6, 6, 0, 7); x.arc(30 + 6, 8, 6, 0, 7); x.fill();
+  x.restore();
+  x.restore();
+  if (touch) {
+    // top view (turn) and front view (tilt) gauges
+    const gx = 640, gy = 120, r = 70;
+    x.strokeStyle = soft; x.lineWidth = 2; x.beginPath(); x.arc(gx, gy, r, 0, 7); x.stroke();
+    const a = -imu[0] * Math.PI / 180 - Math.PI / 2;
+    x.strokeStyle = prim; x.lineWidth = 6; x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx + r * 0.85 * Math.cos(a), gy + r * 0.85 * Math.sin(a)); x.stroke();
+    x.fillStyle = ink; x.font = "600 12px sans-serif"; x.textAlign = "center";
+    x.fillText("turn " + Math.round(imu[0]) + "°", gx, gy + r + 20);
+    const fx2 = 810, fy2 = 130;
+    x.save(); x.translate(fx2, fy2); x.rotate(-imu[2] * Math.PI / 180);
+    x.fillStyle = "#f2c230"; x.strokeStyle = ink; x.lineWidth = 3; x.beginPath(); x.roundRect(-45, -16, 90, 32, 10); x.fill(); x.stroke();
+    x.strokeStyle = ink; x.lineWidth = 8; x.beginPath(); x.moveTo(-30, 16); x.lineTo(-30, 50); x.moveTo(30, 16); x.lineTo(30, 50); x.stroke();
+    x.restore();
+    x.fillText("tilt " + Math.round(imu[2]) + "° · nose " + Math.round(imu[1]) + "°", fx2, gy + r + 20);
+    x.textAlign = "left";
+    if (f.hand && f.hand.touch) { x.font = "60px serif"; x.fillText("\u270B", 270, floor - 175); }
+    const name0 = NAMES[f.doing] || f.doing;
+    $("doing").textContent = f.doing === "up" ? "Standing, feeling for a touch" : "Doing: " + name0;
+    $("simtag").textContent = f.mock ? "(simulator: drawn robot, simulated person)" : "(what the real robot was told)";
+    return;
+  }
+  const sx = hx + 40, sy = hy;
+  // beams: left (upper) and right (lower), lit by proximity
+  const beam = (dy, v, label) => {
+    x.globalAlpha = 0.15 + 0.7 * v; x.fillStyle = prim;
+    x.beginPath(); x.moveTo(sx, sy + dy); x.lineTo(sx + 330, sy + dy - 40); x.lineTo(sx + 330, sy + dy + 40); x.closePath(); x.fill();
+    x.globalAlpha = 1; x.fillStyle = ink; x.font = "600 12px sans-serif"; x.fillText(label + " " + Math.round(v * 100) + "%", sx + 336, sy + dy + 4);
+  };
+  beam(-7, f.prox[0], "left"); beam(7, f.prox[1], "right");
+  // the hand (simulator only): distance from the sensor, side shifts it up (left) / down (right)
+  if (f.hand && f.hand.cm < 40) {
+    const px = sx + 8 + (f.hand.cm - 10) * 18, py = sy - f.hand.side * 45;
+    x.font = "54px serif"; x.textAlign = "center"; x.fillText("\u270B", px, py + 18); x.textAlign = "left";
+  }
+  const name = NAMES[f.doing] || f.doing;
+  $("doing").textContent = f.doing === "up" ? "Standing, watching the sensor" : "Doing: " + name;
+  $("simtag").textContent = f.mock ? "(simulator: drawn robot and hand)" : "(what the real robot was told)";
+}
+new EventSource("/api/stream").onmessage = (e) => {
+  const f = JSON.parse(e.data);
+  if (!built) build(f);
+  $("phase").textContent = f.phase + (f.sense === "touch" ? ` · IMU ${f.rate_hz} readings/s` : "");
+  const batt = f.voltage ? ` · battery ${f.voltage.toFixed(2)} V` : "";
+  $("phase").textContent += batt;
+  $("stale").textContent = f.low_power ? "Robot says: " + f.low_power : f.stale ? "No data from the robot for over 1.5 s: the Bluetooth link may be lost. Check the terminal, then restart." : "";
+  $("mode").textContent = "mode: " + f.mode + " · wiring: " + f.variant;
+  $("prompt").textContent = f.mode === "teach" ? `Teaching "${f.tricks[f.teach_slot]}": do the gesture now`
+    : f.mode === "quiz" ? `Quiz: do the gesture for "${f.quiz_target}"` : (f.log[0] ? f.log[0].text : "");
+  f.tricks.forEach((t, i) => {
+    const n = f.taught[i] || 0;
+    $("tc" + i).textContent = n ? `taught ${n}x` : "not taught";
+    $("tr" + i).classList.toggle("on", f.teach_slot === i);
+  });
+  drawTrace(f.trace_l, f.trace_r, f.sense === "touch" ? f.trace_imu : null);
+  $("tracelabel").textContent = f.sense === "touch" ? "IMU: how the robot is being moved (±30°)" : "IR sensor: left (solid) and right (dashed)";
+  $("tricklabel").textContent = f.sense === "touch" ? "Tricks: press Teach, then tilt, turn or rock the robot once" : "Tricks: press Teach, then do a hand gesture over the sensor once";
+  drawDog(f);
+  drawKC(f.kc, f.n_kc);
+  $("kcn").textContent = `${f.kc.length} of ${f.n_kc}`;
+  const q = f.quiz, pct = (a) => a[1] ? Math.round(100 * a[0] / a[1]) + " %" : "-";
+  $("qf").textContent = `${q.fly[0]} / ${q.fly[1]}`; $("qfa").textContent = pct(q.fly);
+  $("qm").textContent = `${q.mlp[0]} / ${q.mlp[1]}`; $("qma").textContent = pct(q.mlp);
+  $("cf").textContent = (f.cost.fly_learn_ops * Object.values(f.taught).reduce((a, b) => a + b, 0)).toLocaleString() + " adds";
+  $("cm").textContent = f.cost.mlp_learn_macs.toLocaleString() + " MACs";
+  $("log").innerHTML = f.log.map(l => `<div><span class="muted">${l.t}</span> ${l.text}</div>`).join("");
+};
+</script>
+</body>
+</html>
