@@ -1,0 +1,25 @@
+[project]
+name = "fly-classify"
+version = "0.0.1"
+description = "flybrain demo: a mushroom-body circuit learns a colour in one shot and picks a robot action"
+requires-python = ">=3.11"
+dependencies = [
+    "flybrain-demo-api",
+    "flybrain-edge",
+    "flybrain-models",
+    "numpy",
+]
+
+[project.scripts]
+fly-classify = "fly_classify.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fly_classify"]
+
+[tool.uv.sources]
+flybrain-edge = { workspace = true }
+flybrain-models = { workspace = true }

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fly-classify · mushroom body sees colour</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 15px/1.5 -apple-system, system-ui, sans-serif; background: #0d0f14; color: #e6e9ef; }
+  header { padding: 14px 20px; border-bottom: 1px solid #222; display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; }
+  header .meta { color: #8b93a7; font-size: 13px; }
+  main { padding: 20px; max-width: 920px; margin: 0 auto; display: grid; gap: 22px; }
+  .card { background: #151924; border: 1px solid #222a3a; border-radius: 12px; padding: 16px 18px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #8b93a7; margin: 0 0 12px; }
+  /* histogram */
+  .hist { display: flex; align-items: flex-end; gap: 6px; height: 160px; }
+  .hist .bar { flex: 1; background: #2a3142; border-radius: 4px 4px 0 0; position: relative; min-height: 2px; transition: height .08s linear; }
+  .hist .bar span { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 10px; color: #6b7280; }
+  .hist-labels { display: flex; gap: 6px; margin-top: 6px; }
+  .hist-labels div { flex: 1; text-align: center; font-size: 10px; color: #6b7280; }
+  /* prediction */
+  .pred { display: flex; align-items: center; gap: 22px; }
+  .pred .swatch { width: 74px; height: 74px; border-radius: 14px; border: 2px solid #333; background: #222; }
+  .pred .big { font-size: 34px; font-weight: 650; }
+  .pred .act { font-size: 18px; color: #9fe6b0; }
+  .pred .sub { color: #8b93a7; font-size: 13px; }
+  .conf { height: 8px; background: #2a3142; border-radius: 6px; margin-top: 8px; overflow: hidden; }
+  .conf > div { height: 100%; background: #6ea8fe; width: 0%; transition: width .1s; }
+  /* teach */
+  .teach { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; background: #223049; color: #e6e9ef; border: 1px solid #334455; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button:hover { background: #2a3a58; }
+  button.reset { background: #3a2330; }
+  .pill { font-size: 12px; color: #8b93a7; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .warn { color: #e6b86e; }
+</style>
+</head>
+<body>
+<header>
+  <h1>fly-classify</h1>
+  <span class="meta" id="meta">connecting…</span>
+</header>
+<main>
+  <div class="card">
+    <h2>What the camera senses — 12-bin hue histogram <span id="frames" class="pill"></span></h2>
+    <div class="hist" id="hist"></div>
+    <div class="hist-labels" id="histlabels"></div>
+  </div>
+
+  <div class="card">
+    <h2>Mushroom-body decision</h2>
+    <div class="pred">
+      <div class="swatch" id="swatch"></div>
+      <div>
+        <div class="big" id="predname">—</div>
+        <div class="act" id="action"></div>
+        <div class="sub" id="predsub">teach a colour to begin</div>
+        <div class="conf"><div id="confbar"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Teach the circuit (one shot)</h2>
+    <div class="teach" id="teach"></div>
+    <div class="pill" id="teachhint" style="margin-top:10px">
+      Point the camera at a colour, then click its button. With --mock it is taught automatically.
+    </div>
+  </div>
+</main>
+
+<script>
+const hueFor = (i, n) => `hsl(${Math.round((i + 0.5) * 360 / n)}, 85%, 55%)`;
+let built = 0, colours = [];
+
+function buildHist(n) {
+  const h = document.getElementById('hist'), l = document.getElementById('histlabels');
+  h.innerHTML = ''; l.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('div'); b.className = 'bar';
+    b.style.background = hueFor(i, n); b.style.height = '2px'; b.id = 'bar' + i; h.appendChild(b);
+    const d = document.createElement('div'); d.textContent = Math.round((i + 0.5) * 360 / n) + '°'; l.appendChild(d);
+  }
+  built = n;
+}
+
+function buildTeach(cols, actions) {
+  const t = document.getElementById('teach'); t.innerHTML = '';
+  cols.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.innerHTML = `Teach <b>${c}</b> <span class="pill">→ ${actions[i]}</span> <span id="tc${i}" class="pill"></span>`;
+    btn.onclick = () => post({ action: 'teach', label: i });
+    t.appendChild(btn);
+  });
+  const r = document.createElement('button'); r.className = 'reset'; r.textContent = 'Reset learning';
+  r.onclick = () => post({ action: 'reset' }); t.appendChild(r);
+}
+
+async function post(cmd) {
+  try {
+    const r = await fetch('/api/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
+    const j = await r.json();
+    if (!j.ok) document.getElementById('predsub').textContent = j.error || 'command failed';
+  } catch (e) {}
+}
+
+async function tick() {
+  let s;
+  try { s = await (await fetch('/api/state')).json(); } catch (e) { return; }
+  if (!s || !s.colours) return;
+  if (s.n_bins !== built) buildHist(s.n_bins);
+  if (JSON.stringify(s.colours) !== JSON.stringify(colours)) { colours = s.colours; buildTeach(s.colours, s.actions); }
+
+  document.getElementById('meta').innerHTML =
+    `source: <b>${s.source}</b> · circuit: <b>${s.classifier}</b>` +
+    (s.robot ? ` · robot: ${s.robot.link}` : ' · no robot');
+  document.getElementById('frames').textContent = s.camera_frames != null ? `(${s.camera_frames} frames)` : '';
+
+  const f = s.feature;
+  for (let i = 0; i < built; i++) {
+    const bar = document.getElementById('bar' + i);
+    if (bar) bar.style.height = (f ? Math.max(2, f[i] * 150) : 2) + 'px';
+  }
+
+  s.taught.forEach((n, i) => { const el = document.getElementById('tc' + i); if (el) el.textContent = n ? `✓${n}` : ''; });
+
+  const name = document.getElementById('predname'), sw = document.getElementById('swatch');
+  if (!f) {
+    name.textContent = '—'; document.getElementById('predsub').innerHTML = '<span class="warn">no camera frame</span>';
+    document.getElementById('action').textContent = ''; document.getElementById('confbar').style.width = '0%';
+  } else if (!s.any_taught) {
+    name.textContent = '—'; document.getElementById('predsub').textContent = 'teach a colour to begin';
+    document.getElementById('action').textContent = '';
+  } else if (s.pred_name) {
+    name.textContent = s.pred_name;
+    const idx = s.colours.indexOf(s.pred_name);
+    sw.style.background = idx >= 0 ? hueFor(idx, s.colours.length) : '#222';
+    document.getElementById('action').textContent = '→ ' + (s.action || '') + (s.acted ? '  (sent)' : '');
+    document.getElementById('predsub').textContent =
+      `margin ${s.margin}` + (s.truth_name ? ` · shown ${s.truth_name}` : '');
+    document.getElementById('confbar').style.width = Math.min(100, s.margin * 100) + '%';
+  }
+}
+setInterval(tick, 120); tick();
+</script>
+</body>
+</html>
