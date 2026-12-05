@@ -1,4 +1,4 @@
-// fly_classify_cam -- XIAO ESP32-S3 Sense: stream a colour feature over USB serial AND WiFi.
+// fly_classify_cam -- XIAO ESP32-S3 Sense: stream a colour feature over USB serial AND BLE.
 //
 // The camera captures a small RGB frame; for each sufficiently colourful pixel we bin its HUE
 // into a 12-bin histogram. The normalised histogram (12 numbers) is the feature vector the
@@ -8,14 +8,17 @@
 //
 // Sent two ways, so the camera can run tethered OR wirelessly on the dog with a power bank:
 //   * USB serial at 115200 (for flashing/debugging on the bench)
-//   * WiFi: the XIAO is its OWN access point "FlyCam" (no router needed). Join that network,
-//     then open a TCP socket to 192.168.4.1:3333 and read the FV lines. Host reader:
-//     flybrain_edge.xiao.TcpCameraStream (fly-classify --camera-wifi).
+//   * BLE, Nordic-UART style: device name "FlyCam", notifies the FV line on the TX
+//     characteristic. Host reader: flybrain_edge.xiao.BleCameraStream (fly-classify --camera-ble).
 //
 // Board: Seeed XIAO ESP32-S3 (Sense).  FQBN esp32:esp32:XIAO_ESP32S3:PSRAM=opi.
+// Needs ESP32 Arduino core 3.x (bundles BLEDevice.h). Core 4.0.0 removed it.
 
 #include "esp_camera.h"
-#include <WiFi.h>
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLEUtils.h>
+#include <BLE2902.h>
 
 // --- XIAO ESP32-S3 Sense camera pin map (OV2640) ---------------------------------------------
 #define PWDN_GPIO_NUM  -1
@@ -39,12 +42,20 @@
 #define SAT_MIN 40     // ignore washed-out (low-saturation) pixels
 #define VAL_MIN 40     // ignore near-black pixels
 
-// --- WiFi access point: the camera makes its own network, no router needed -------------------
-const char *AP_SSID = "FlyCam";
-const char *AP_PASS = "flybrain";  // >= 8 chars; join this network from the laptop
-const uint16_t TCP_PORT = 3333;
-WiFiServer server(TCP_PORT);
-WiFiClient client;
+// Nordic UART Service (NUS) UUIDs -- the same style the Bittle uses, recognised by BLE tools.
+#define NUS_SERVICE "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
+#define NUS_TX      "6e400003-b5a3-f393-e0a9-e50e24dcca9e"  // device -> host, notify
+
+static BLECharacteristic *txChar = nullptr;
+static bool bleConnected = false;
+
+class ServerCB : public BLEServerCallbacks {
+  void onConnect(BLEServer *s) override { bleConnected = true; }
+  void onDisconnect(BLEServer *s) override {
+    bleConnected = false;
+    s->startAdvertising();  // let the host reconnect
+  }
+};
 
 static void rgb_to_hsv(uint8_t r, uint8_t g, uint8_t b, int &h, int &s, int &v) {
   int mx = max(r, max(g, b)), mn = min(r, min(g, b));
@@ -58,6 +69,20 @@ static void rgb_to_hsv(uint8_t r, uint8_t g, uint8_t b, int &h, int &s, int &v) 
   else              hh = 240 + (60 * (r - g)) / d;
   if (hh < 0) hh += 360;
   h = hh;  // 0..359
+}
+
+static void start_ble() {
+  BLEDevice::init("FlyCam");
+  BLEServer *server = BLEDevice::createServer();
+  server->setCallbacks(new ServerCB());
+  BLEService *svc = server->createService(NUS_SERVICE);
+  txChar = svc->createCharacteristic(NUS_TX, BLECharacteristic::PROPERTY_NOTIFY);
+  txChar->addDescriptor(new BLE2902());
+  svc->start();
+  BLEAdvertising *adv = BLEDevice::getAdvertising();
+  adv->addServiceUUID(NUS_SERVICE);
+  adv->setScanResponse(true);
+  BLEDevice::startAdvertising();
 }
 
 void setup() {
@@ -87,22 +112,11 @@ void setup() {
     Serial.printf("ERR camera init 0x%x\n", err);
     return;
   }
-
-  WiFi.mode(WIFI_AP);
-  WiFi.softAP(AP_SSID, AP_PASS);
-  server.begin();
-  server.setNoDelay(true);
-  Serial.printf("READY fly_classify_cam: USB + WiFi AP '%s' pass '%s' -> tcp://%s:%u\n",
-                AP_SSID, AP_PASS, WiFi.softAPIP().toString().c_str(), TCP_PORT);
+  start_ble();
+  Serial.println("READY fly_classify_cam 12-bin hue (USB + BLE 'FlyCam')");
 }
 
 void loop() {
-  // accept a (new) TCP client if we do not have a live one
-  if (!client || !client.connected()) {
-    WiFiClient c = server.available();
-    if (c) client = c;
-  }
-
   camera_fb_t *fb = esp_camera_fb_get();
   if (!fb) { Serial.println("ERR no frame"); delay(100); return; }
 
@@ -127,10 +141,10 @@ void loop() {
     uint32_t val = total ? (hist[i] * 1000UL) / total : 0;
     n += snprintf(line + n, sizeof(line) - n, ",%lu", (unsigned long)val);
   }
-  Serial.println(line);                                  // USB
-  if (client && client.connected()) {                    // WiFi
-    client.print(line);
-    client.print('\n');
+  Serial.println(line);                       // USB
+  if (bleConnected && txChar) {               // BLE
+    txChar->setValue((uint8_t *)line, n);
+    txChar->notify();
   }
   delay(100);  // ~10 Hz
 }

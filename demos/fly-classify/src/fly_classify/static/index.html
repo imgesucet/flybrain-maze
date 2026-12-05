@@ -44,7 +44,18 @@
 </header>
 <main>
   <div class="card">
-    <h2>What the camera senses — 12-bin hue histogram <span id="frames" class="pill"></span></h2>
+    <h2>What the dog sees</h2>
+    <div style="display:flex;align-items:center;gap:18px">
+      <div id="dogsees" style="width:120px;height:120px;border-radius:16px;border:2px solid #333;background:#222;transition:background .1s"></div>
+      <div>
+        <div class="big" id="seehue">—</div>
+        <div class="sub">dominant colour in the camera's view</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Colour feature — 12-bin hue histogram <span id="frames" class="pill"></span></h2>
     <div class="hist" id="hist"></div>
     <div class="hist-labels" id="histlabels"></div>
   </div>
@@ -123,6 +134,17 @@ async function tick() {
     const bar = document.getElementById('bar' + i);
     if (bar) bar.style.height = (f ? Math.max(2, f[i] * 150) : 2) + 'px';
   }
+
+  // "what the dog sees": fill a swatch with the dominant hue in view
+  const see = document.getElementById('dogsees'), seeh = document.getElementById('seehue');
+  if (f) {
+    let top = 0; for (let i = 1; i < built; i++) if (f[i] > f[top]) top = i;
+    const strength = f.reduce((a, b) => a + b, 0);
+    if (strength > 0.02) {
+      see.style.background = hueFor(top, built);
+      seeh.textContent = Math.round((top + 0.5) * 360 / built) + '° hue';
+    } else { see.style.background = '#222'; seeh.textContent = '(no strong colour)'; }
+  } else { see.style.background = '#222'; seeh.textContent = '—'; }
 
   s.taught.forEach((n, i) => { const el = document.getElementById('tc' + i); if (el) el.textContent = n ? `✓${n}` : ''; });
 

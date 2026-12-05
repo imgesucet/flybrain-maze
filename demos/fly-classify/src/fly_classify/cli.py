@@ -76,6 +76,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--camera", metavar="PATH", help="XIAO camera serial device (else synthetic colours)")
     ap.add_argument("--camera-wifi", metavar="HOST[:PORT]", nargs="?", const="192.168.4.1:3333",
                     help="read the XIAO camera over WiFi (join the 'FlyCam' network first)")
+    ap.add_argument("--camera-ble", metavar="NAME", nargs="?", const="FlyCam",
+                    help="read the XIAO camera over Bluetooth LE (device name, default FlyCam)")
     ap.add_argument("--classifier", choices=("mushroom", "no-apl", "prototype", "nn"), default="mushroom",
                     help="mushroom = the fly circuit; others are controls/baselines")
     ap.add_argument("--map", default="red:sit,blue:stand",
@@ -120,8 +122,12 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901 - one linear setup
 
     # --- the colour feature source: real camera (USB or WiFi) or synthetic -----------------
     camera = None
-    if a.camera or a.camera_wifi:
-        if a.camera_wifi:
+    if a.camera or a.camera_wifi or a.camera_ble:
+        if a.camera_ble:
+            from flybrain_edge.xiao import BleCameraStream
+            camera = BleCameraStream(a.camera_ble)
+            where = f"BLE '{a.camera_ble}'"
+        elif a.camera_wifi:
             from flybrain_edge.xiao import TcpCameraStream
             host, _, port = a.camera_wifi.partition(":")
             camera = TcpCameraStream(host or "192.168.4.1", int(port or 3333))
@@ -224,7 +230,8 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901 - one linear setup
     if a.open and not a.no_open:
         webbrowser.open(server.url)
 
-    source = ("camera (WiFi)" if a.camera_wifi else f"camera {a.camera}") if camera else "synthetic colours"
+    source = (("camera (BLE)" if a.camera_ble else "camera (WiFi)" if a.camera_wifi
+               else f"camera {a.camera}") if camera else "synthetic colours")
     code = 0
     t0 = time.monotonic()
     last_sent = None

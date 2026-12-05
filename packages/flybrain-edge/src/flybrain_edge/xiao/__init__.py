@@ -7,6 +7,6 @@ that stream in a background thread and hands the latest feature vector to a mode
 This is the host side of the camera functionality; the device side is in ``firmware/``.
 """
 
-from .camera import CameraStream, TcpCameraStream, parse_fv
+from .camera import BleCameraStream, CameraStream, TcpCameraStream, parse_fv
 
-__all__ = ["CameraStream", "TcpCameraStream", "parse_fv"]
+__all__ = ["BleCameraStream", "CameraStream", "TcpCameraStream", "parse_fv"]

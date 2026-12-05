@@ -218,3 +218,95 @@ class TcpCameraStream:
         self._stop.set()
         if self._thread is not None:
             self._thread.join(timeout=2.0)
+
+
+# Nordic UART Service, matching the firmware's BLE advertisement.
+NUS_TX_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+
+
+class BleCameraStream:
+    """Read the XIAO camera feature stream over Bluetooth LE. Same interface as ``CameraStream``.
+
+    Connects to the camera advertised as ``name`` ("FlyCam") and subscribes to NUS notifications,
+    each carrying one ``FV,...`` line. Uses ``bleak`` in a background asyncio thread. On macOS the
+    terminal needs Bluetooth permission the first time (as the robot's BLE link does)."""
+
+    def __init__(self, name: str = "FlyCam", n_bins: int = 12):
+        self.name = name
+        self.n_bins = n_bins
+        self._thread: threading.Thread | None = None
+        self._stop = threading.Event()
+        self._lock = threading.Lock()
+        self._latest: np.ndarray | None = None
+        self._at = 0.0
+        self._buf = b""
+        self.frames = 0
+        self.errors = 0
+        self.ready = False
+
+    @property
+    def n_pn(self) -> int:
+        return self.n_bins
+
+    def start(self) -> "BleCameraStream":
+        self._thread = threading.Thread(target=self._run, name="xiao-camera-ble", daemon=True)
+        self._thread.start()
+        return self
+
+    def _handle(self, _char, data: bytearray) -> None:
+        self._buf += bytes(data)
+        while b"\n" in self._buf:
+            raw, self._buf = self._buf.split(b"\n", 1)
+            v = parse_fv(raw.decode("ascii", "replace").strip())
+            if v is None:
+                continue
+            with self._lock:
+                self._latest = v
+                self._at = time.monotonic()
+                self.frames += 1
+
+    def _run(self) -> None:
+        import asyncio
+
+        try:
+            from bleak import BleakClient, BleakScanner
+        except ImportError:
+            self.errors += 1
+            return
+
+        async def loop():
+            while not self._stop.is_set():
+                try:
+                    dev = await BleakScanner.find_device_by_name(self.name, timeout=8.0)
+                    if dev is None:
+                        self.errors += 1
+                        continue
+                    async with BleakClient(dev) as client:
+                        self.ready = True
+                        await client.start_notify(NUS_TX_UUID, self._handle)
+                        while not self._stop.is_set() and client.is_connected:
+                            await asyncio.sleep(0.2)
+                except Exception:  # noqa: BLE001 - drop and retry the scan/connect
+                    self.errors += 1
+                    await asyncio.sleep(1.0)
+
+        asyncio.run(loop())
+
+    def latest(self, max_age: float = 1.0) -> np.ndarray | None:
+        with self._lock:
+            if self._latest is None or (time.monotonic() - self._at) > max_age:
+                return None
+            return self._latest.copy()
+
+    def wait_ready(self, timeout: float = 15.0) -> bool:
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < timeout:
+            if self.latest(max_age=1.0) is not None:
+                return True
+            time.sleep(0.1)
+        return False
+
+    def close(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=3.0)

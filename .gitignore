@@ -7,3 +7,5 @@ build/
 dist/
 *.egg-info/
 .DS_Store
+# WiFi credentials for the XIAO camera (station mode) — never commit
+firmware/xiao-esp32s3/fly_classify_cam/secrets.h
