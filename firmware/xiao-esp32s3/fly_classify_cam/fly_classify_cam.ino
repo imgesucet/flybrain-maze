@@ -42,6 +42,8 @@
 #define IMG_W 96       // FRAMESIZE_96X96 width, for the horizontal position
 #define SAT_MIN 40     // ignore washed-out (low-saturation) pixels
 #define VAL_MIN 40     // ignore near-black pixels
+#define RED_LO 45      // "red" hue <= RED_LO (includes orange, for white-balance drift)
+#define RED_HI 320     // or hue >= RED_HI (deep red / magenta)
 
 // Nordic UART Service (NUS) UUIDs -- the same style the Bittle uses, recognised by BLE tools.
 #define NUS_SERVICE "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
@@ -139,7 +141,7 @@ void loop() {
     size_t p = i / 2;
     uint32_t col = p % IMG_W, row = p / IMG_W;
     sumCol += col; sumRow += row; total++;
-    if (h < 30 || h >= 330) { redN++; redCol += col; redRow += row; }  // red hue
+    if (h <= RED_LO || h >= RED_HI) { redN++; redCol += col; redRow += row; }  // red/orange hue
   }
   esp_camera_fb_return(fb);
 

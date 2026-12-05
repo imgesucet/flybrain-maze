@@ -19,6 +19,7 @@ packages = ["src/flybrain_edge"]
 [project.scripts]
 flybrain-bittle = "flybrain_edge.bittle.probe:main"
 flybrain-export = "flybrain_edge.export.cli:main"
+flybrain-xiao-bridge = "flybrain_edge.xiao.bridge:main"
 
 [tool.uv.sources]
 flybrain-models = { workspace = true }

@@ -16,6 +16,7 @@ dependencies = [
     "fly-pursuit",
     "dog-follow",
     "fly-classify",
+    "fly-chase",
 ]
 
 [tool.uv]
@@ -37,6 +38,7 @@ hello-robot = { workspace = true }
 fly-pursuit = { workspace = true }
 dog-follow = { workspace = true }
 fly-classify = { workspace = true }
+fly-chase = { workspace = true }
 
 [tool.ruff]
 line-length = 100

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fly-chase · connectome vs controls</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 15px/1.5 -apple-system, system-ui, sans-serif; background: #0d0f14; color: #e6e9ef; }
+  header { padding: 14px 20px; border-bottom: 1px solid #222; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; }
+  header .meta { color: #8b93a7; font-size: 13px; }
+  main { padding: 20px; max-width: 1000px; margin: 0 auto; display: grid; gap: 20px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: #8b93a7; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .card { background: #151924; border: 1px solid #222a3a; border-radius: 12px; padding: 14px 16px; }
+  .card h2 { font-size: 13px; margin: 0 0 4px; }
+  .card .hint { font-size: 11px; color: #6b7280; margin-bottom: 12px; }
+  .row { display: grid; grid-template-columns: 96px 1fr 60px; align-items: center; gap: 8px; margin: 7px 0; }
+  .row .name { font-size: 12px; color: #c7ccd8; text-align: right; }
+  .bar-bg { background: #0a0c12; border-radius: 5px; height: 20px; overflow: hidden; }
+  .bar { height: 100%; border-radius: 5px; transition: width .4s; }
+  .row .val { font-size: 12px; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid #222a3a; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.conn td { background: #15241a; font-weight: 600; }
+  button { font: inherit; background: #223049; color: #e6e9ef; border: 1px solid #334455; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  .note { font-size: 12px; color: #8b93a7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>fly-chase · metrics</h1>
+  <span class="meta" id="meta">running…</span>
+  <button id="rerun" style="margin-left:auto">Re-run</button>
+</header>
+<main>
+  <div class="legend" id="legend"></div>
+  <div class="card">
+    <div class="note" id="story"></div>
+  </div>
+  <div class="charts" id="charts"></div>
+  <div class="card">
+    <h2>All metrics</h2>
+    <table id="table"></table>
+  </div>
+</main>
+<script>
+// colours: the connectome green (hero), controls red-ish (broken wiring), baselines grey
+const COLOR = {
+  'connectome': '#34d399', 'rewired': '#f87171', 'random': '#fb923c',
+  'proportional': '#94a3b8', 'bang-bang': '#64748b'
+};
+const GROUP = {
+  'connectome': 'fly brain', 'rewired': 'shuffled wiring (control)', 'random': 'shuffled wiring (control)',
+  'proportional': 'standard baseline', 'bang-bang': 'standard baseline'
+};
+const fmt = (v, unit) => {
+  if (v == null || Number.isNaN(v)) return '—';
+  if (unit === '%') return Math.round(v * 100) + '%';
+  return v.toFixed(1) + (unit === 'deg' ? '°' : unit === 's' ? 's' : '');
+};
+
+function render(s) {
+  document.getElementById('meta').textContent =
+    `pursuit connectome vs controls · ${s.layouts} can layouts × ${s.seeds} seeds`;
+
+  // legend
+  const seen = {};
+  document.getElementById('legend').innerHTML = s.models.map(m => {
+    if (seen[GROUP[m]]) return '';
+    seen[GROUP[m]] = 1;
+    return `<span><i class="sw" style="background:${COLOR[m]}"></i>${GROUP[m]}</span>`;
+  }).join('');
+
+  // story line
+  const r = s.results;
+  const conn = r['connectome'], rew = r['rewired'], rnd = r['random'];
+  const fold = rew.reach_rate > 0 ? (conn.reach_rate / rew.reach_rate).toFixed(1) : '∞';
+  document.getElementById('story').innerHTML =
+    `<b>Does the wiring matter?</b> The connectome reaches the can ` +
+    `<b style="color:#34d399">${Math.round(conn.reach_rate*100)}%</b> of the time vs ` +
+    `<b style="color:#f87171">${Math.round(rew.reach_rate*100)}%</b> rewired and ` +
+    `<b style="color:#fb923c">${Math.round(rnd.reach_rate*100)}%</b> random — a ${fold}× gap from the ` +
+    `specific FlyWire wiring alone. It tracks about as well as the tuned baselines.`;
+
+  // one bar chart per metric
+  const charts = document.getElementById('charts');
+  charts.innerHTML = '';
+  for (const [key, meta] of Object.entries(s.metrics)) {
+    const vals = s.models.map(m => r[m][key]).filter(v => v != null && !Number.isNaN(v));
+    const max = Math.max(...vals, 1e-9);
+    const card = document.createElement('div'); card.className = 'card';
+    const arrow = meta.higher_better ? '↑ higher is better' : '↓ lower is better';
+    card.innerHTML = `<h2>${meta.label}</h2><div class="hint">${arrow}</div>`;
+    for (const m of s.models) {
+      const v = r[m][key];
+      const w = (v == null || Number.isNaN(v)) ? 0 : (v / max * 100);
+      const row = document.createElement('div'); row.className = 'row';
+      row.innerHTML = `<div class="name">${m}</div>
+        <div class="bar-bg"><div class="bar" style="width:${w}%;background:${COLOR[m]}"></div></div>
+        <div class="val" style="color:${COLOR[m]}">${fmt(v, meta.unit)}</div>`;
+      card.appendChild(row);
+    }
+    charts.appendChild(card);
+  }
+
+  // table
+  const keys = Object.keys(s.metrics);
+  let html = '<tr><th>model</th>' + keys.map(k => `<th>${s.metrics[k].label}</th>`).join('') + '</tr>';
+  for (const m of s.models) {
+    const cls = m === 'connectome' ? ' class="conn"' : '';
+    html += `<tr${cls}><td>${m}</td>` +
+      keys.map(k => `<td>${fmt(r[m][k], s.metrics[k].unit)}</td>`).join('') + '</tr>';
+  }
+  document.getElementById('table').innerHTML = html;
+}
+
+async function tick() {
+  try { const s = await (await fetch('/api/state')).json(); if (s && s.models) render(s); } catch (e) {}
+}
+document.getElementById('rerun').onclick = async () => {
+  document.getElementById('meta').textContent = 're-running…';
+  await fetch('/api/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'rerun' }) });
+  tick();
+};
+setInterval(tick, 1500); tick();
+</script>
+</body>
+</html>
