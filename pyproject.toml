@@ -1,0 +1,46 @@
+[project]
+name = "flybrain"
+version = "0.0.1"
+description = "Starter kit for Fly Brain & Tiny Machines, a BioCompute hackathon by Neuraffica"
+requires-python = ">=3.11"
+dependencies = [
+    "flybrain-data",
+    "flybrain-models",
+    "flybrain-edge",
+    "flybrain-demo-api",
+    "flydeck",
+    "fly-compass",
+    "fly-escape",
+    "fly-escape-onboard",
+    "hello-robot",
+    "fly-pursuit",
+    "dog-follow",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*", "apps/*", "demos/*"]
+
+[tool.uv.sources]
+flybrain-data = { workspace = true }
+flybrain-models = { workspace = true }
+flybrain-edge = { workspace = true }
+fly-compass = { workspace = true }
+fly-escape = { workspace = true }
+fly-escape-onboard = { workspace = true }
+flybrain-demo-api = { workspace = true }
+flydeck = { workspace = true }
+hello-robot = { workspace = true }
+fly-pursuit = { workspace = true }
+dog-follow = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.4",
+]

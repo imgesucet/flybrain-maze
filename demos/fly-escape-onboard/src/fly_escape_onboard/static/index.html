@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fly escape on the robot</title>
+<link rel="stylesheet" href="/assets/living-signal.css">
+<link rel="icon" href="/assets/neuraffica.svg">
+<style>
+/* Living Signal (/assets/living-signal.css): the page's own names, mapped onto its tokens */
+:root {
+  --page: var(--paper); --ink-2: var(--ink-muted); --ink-3: var(--ink-muted);
+  --line: var(--outline-variant); --line-2: var(--outline); --accent-bg: var(--surface-high);
+  --s1: var(--series-1); --s2: var(--series-2); --good: var(--primary); --warn: var(--amber); --bad: var(--coral);
+  --radius: var(--r-md);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font: 15px/1.5 var(--font-body); }
+.num { font-family: var(--font-label); font-variant-numeric: tabular-nums; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 18px 24px;
+  border-bottom: 1px solid var(--outline-variant); background: var(--paper); }
+.brand { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.brand img { width: 28px; height: 28px; flex: none; margin-top: 2px; }
+.brand h1 { font-family: var(--font-headline); font-size: 1.6rem; line-height: 1.15; margin: 4px 0 0; font-weight: 600; letter-spacing: -0.01em; }
+.brand p { margin: 2px 0 0; color: var(--ink-muted); font-size: 14px; }
+.spacer { flex: 1; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--r-full);
+  background: var(--surface-low); border: 1px solid var(--outline-variant); font: 12px/1.3 var(--font-label); color: var(--ink-muted); max-width: 100%; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: transparent; border: 1.5px solid var(--ink-muted); flex: none; }
+.dot.ok { background: var(--signal); border-color: var(--signal); } .dot.warn { background: var(--amber-fill); border-color: var(--amber-fill); } .dot.bad { background: var(--coral); border-color: var(--coral); }
+button { font: 600 11px/1 var(--font-label); letter-spacing: .12em; text-transform: uppercase; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r-full); min-height: 34px; padding: 0 14px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+#toggle:not(:disabled) { background: linear-gradient(45deg, var(--primary-strong), var(--primary)); border-color: var(--primary); color: var(--on-primary); }
+#toggle:not(:disabled):hover { background: var(--primary-strong); color: var(--on-primary); }
+main { display: grid; gap: 16px; padding: 18px 24px 24px; grid-template-columns: repeat(12, minmax(0, 1fr));
+  max-width: 1500px; margin: 0 auto; }
+.card { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.card h2 { font: 600 11px/1.3 var(--font-label); letter-spacing: .16em; text-transform: uppercase; margin: 0 0 12px; color: var(--ink-muted); }
+.span-4 { grid-column: span 4; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+@media (max-width: 1100px) { .span-4, .span-8 { grid-column: span 12; } }
+@media (max-width: 600px) { header, main, footer { padding-left: 16px; padding-right: 16px; } .spacer { display: none; } }
+/* the brain banner: surface when off, signal-container while listening, the primary fill while escaping */
+.brain { grid-column: span 12; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px;
+  border-radius: var(--r-lg); padding: 16px 20px; border: 1px solid var(--primary); background: var(--signal-container); color: var(--ink); }
+.brain .state { font-family: var(--font-headline); font-size: 1.5rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.brain .facts { font: 600 15px/1.3 var(--font-label); }
+.brain .explain { flex: 1 1 380px; font-size: 14px; color: var(--ink-muted); }
+.brain.off { background: var(--surface); color: var(--ink); border-color: var(--outline-variant); }
+.brain.escaping { background: linear-gradient(45deg, var(--primary-strong), var(--primary)); border-color: var(--primary); color: var(--on-primary);
+  animation: pulse-glow 2.2s infinite; }
+.brain.escaping .explain { color: var(--on-primary); }
+@keyframes pulse-glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal-glow) 45%, transparent); }
+  70% { box-shadow: 0 0 0 18px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+canvas { display: block; width: 100%; }
+#trace { height: 320px; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink-muted); margin-bottom: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .l1 { width: 16px; height: 0; border-top: 2px solid var(--primary); }
+.legend .l2 { width: 16px; height: 0; border-top: 2px dashed var(--ink); }
+.legend .tk { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--signal); }
+.gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.gauge .k { font: 600 10px/1.3 var(--font-label); color: var(--ink-muted); text-transform: uppercase; letter-spacing: .14em; }
+.gauge .v { font: 600 24px/1.3 var(--font-label); }
+.gauge .track { position: relative; height: 10px; background: var(--surface-high); border-radius: var(--r-full); margin-top: 6px; }
+.gauge .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--r-full); background: var(--primary); width: 0; }
+.gauge .thr { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); left: 66.6%; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 16px 0 0; align-items: baseline; }
+dt { font: 600 10px/1.3 var(--font-label); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-muted); }
+dd { margin: 0; font: 500 13px/1.4 var(--font-label); font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: right; font: 600 10px/1.3 var(--font-label); color: var(--ink-muted); text-transform: uppercase; letter-spacing: .14em; padding: 8px 6px; border-bottom: 1px solid var(--outline-variant); }
+th:first-child, td:first-child { text-align: left; }
+td { text-align: right; padding: 8px 6px; border-bottom: 1px solid var(--outline-variant); font-family: var(--font-label); font-size: 13px; font-variant-numeric: tabular-nums; }
+td.small { font-family: var(--font-body); }
+tr:last-child td { border-bottom: 0; }
+.note { color: var(--ink-muted); font-size: 13px; margin: 10px 0 0; }
+.small { font-size: 12px; color: var(--ink-muted); }
+#msg { font-size: 13px; color: var(--coral); min-height: 18px; margin-top: 8px; }
+pre { white-space: pre-wrap; font: 12px/1.5 var(--font-label); color: var(--ink-muted); margin: 0; }
+footer { max-width: 1500px; margin: 0 auto; padding: 0 24px 24px; color: var(--ink-muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/assets/neuraffica.svg" alt="" aria-hidden="true"><div><div class="ls-eyebrow">Flydeck demo</div><h1>Fly escape, on the robot</h1><p>The fruit-fly looming-escape circuit runs on the Bittle's own board; this page only listens</p></div></div>
+  <span class="pill"><span class="dot" id="conn-dot"></span><span id="conn-text">connecting…</span></span>
+  <div class="spacer"></div>
+  <button id="toggle" disabled>Switch module on</button>
+</header>
+<main>
+  <section class="brain off" id="brain" aria-live="polite">
+    <span class="state" id="b-state">Connecting</span>
+    <span class="facts num" id="b-facts"></span>
+    <span class="explain" id="b-explain"></span>
+  </section>
+
+  <section class="card span-8">
+    <h2>What the robot's sensor sees, last 30 s</h2>
+    <div class="legend">
+      <span><i class="l1"></i>Left channel</span><span><i class="l2"></i>Right channel</span>
+      <span><i class="tk"></i>The robot decided to escape</span>
+    </div>
+    <canvas id="trace" aria-label="Proximity of both sensor channels over time, as the robot reports it, with its escape decisions"></canvas>
+    <p class="note">Five readings a second, sent by the robot (it steps the circuit 28 times a second; one extra reading comes with every decision). Gaps: the robot was walking back and does not read its sensor meanwhile.</p>
+  </section>
+
+  <section class="card span-4">
+    <h2>Giant fibres, on the robot</h2>
+    <div class="gauges">
+      <div class="gauge"><div class="k">Left</div><div class="v num" id="gf-l">—</div><div class="track"><i class="fill" id="gf-l-fill"></i><i class="thr"></i></div></div>
+      <div class="gauge"><div class="k">Right</div><div class="v num" id="gf-r">—</div><div class="track"><i class="fill" id="gf-r-fill"></i><i class="thr"></i></div></div>
+    </div>
+    <p class="note">Each giant fibre's activity as a fraction of its own threshold (the dark line, at 1). When either crosses it, the robot backs away.</p>
+    <dl>
+      <dt>Module</dt><dd id="mod">—</dd>
+      <dt>Resting level</dt><dd id="base">—</dd>
+      <dt>Escapes decided</dt><dd id="esc">0</dd>
+      <dt>Firmware</dt><dd id="fw">—</dd>
+    </dl>
+    <div id="msg" role="status"></div>
+  </section>
+
+  <section class="card span-8">
+    <h2>Decisions</h2>
+    <table><thead><tr><th>#</th><th>Time</th><th>Threat side</th><th>Drive</th></tr></thead><tbody id="trig"></tbody></table>
+  </section>
+
+  <section class="card span-4">
+    <h2>Log</h2>
+    <pre id="events"></pre>
+  </section>
+</main>
+<footer>
+  The robot's ESP32 reads the double IR sensor, steps the 348-neuron circuit every 35 ms and queues a backward walk and a
+  stand on a trigger, all on the board. The laptop switches the module on or off and listens to the lines it prints
+  ("@FE …;"); it sends no motion command. Unplug the laptop and the robot keeps escaping.
+</footer>
+<script>
+"use strict";
+const TRACE_S = 30;
+const LABEL_FONT = '11px "IBM Plex Mono", ui-monospace, monospace';
+let frame = null, dirty = true, css = {};
+const $ = (id) => document.getElementById(id);
+function readCss() {
+  const s = getComputedStyle(document.documentElement);
+  for (const v of ["--ink", "--ink-2", "--line", "--line-2", "--bad", "--primary", "--signal"]) css[v] = s.getPropertyValue(v).trim();
+  dirty = true;
+}
+readCss();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readCss);
+const sideName = (s) => s > 0 ? "left" : s < 0 ? "right" : "ahead";
+
+function setupCanvas(c) {
+  const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const w = Math.max(10, Math.round(r.width)), h = Math.max(10, Math.round(r.height));
+  if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  return [g, w, h];
+}
+
+function drawTrace() {
+  const [g, w, h] = setupCanvas($("trace"));
+  const G = { l: 64, r: w - 8, t: 10, b: h - 40 };
+  const tNow = frame ? frame.t : 0, t0 = tNow - TRACE_S;
+  const X = (t) => G.l + (t - t0) / TRACE_S * (G.r - G.l), Y = (v) => G.t + (1 - v) * (G.b - G.t);
+  g.font = LABEL_FONT; g.fillStyle = css["--ink-2"]; g.textAlign = "right"; g.textBaseline = "middle";
+  for (const v of [0, 0.5, 1]) {
+    g.strokeStyle = v === 0 ? css["--line-2"] : css["--line"]; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(G.l, Y(v)); g.lineTo(G.r, Y(v)); g.stroke();
+    g.fillText(v === 1 ? "close" : v === 0 ? "nothing" : "0.5", G.l - 6, Y(v));
+  }
+  const trace = frame ? frame.trace : [];
+  g.save(); g.beginPath(); g.rect(G.l, G.t - 2, G.r - G.l, G.b - G.t + 4); g.clip();
+  for (const [idx, color, dash] of [[1, css["--primary"], []], [2, css["--ink"], [6, 4]]]) {
+    g.strokeStyle = color; g.lineWidth = 2; g.setLineDash(dash); g.beginPath();
+    let lastT = null;
+    for (const p of trace) {
+      if (p[0] < t0) continue;
+      const x = X(p[0]), y = Y(p[idx]);
+      if (lastT == null || p[0] - lastT > 0.6) g.moveTo(x, y); else g.lineTo(x, y);  // gaps stay gaps
+      lastT = p[0];
+    }
+    g.stroke();
+  }
+  g.setLineDash([]); g.restore();
+  for (const [t, side] of frame ? frame.triggers : []) {
+    if (t < t0) continue;
+    const x = X(t);
+    g.strokeStyle = css["--signal"]; g.globalAlpha = 0.6; g.beginPath(); g.moveTo(x, G.t); g.lineTo(x, G.b); g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = css["--signal"]; g.beginPath(); g.moveTo(x, G.b + 2); g.lineTo(x + 5, G.b + 11); g.lineTo(x - 5, G.b + 11); g.closePath(); g.fill();
+    g.fillStyle = css["--ink-2"]; g.textAlign = "center"; g.textBaseline = "top"; g.fillText(sideName(side), x, G.b + 12);
+  }
+  g.textAlign = "center"; g.textBaseline = "top"; g.fillStyle = css["--ink-2"];
+  for (let s = 0; s <= TRACE_S; s += 5) g.fillText(s === 0 ? "now" : "−" + s + " s", X(tNow - s), h - 14);
+}
+
+function gauge(id, v) {
+  $(id).textContent = v == null ? "—" : v.toFixed(2);
+  $(id + "-fill").style.width = v == null ? "0" : Math.min(100, v / 1.5 * 100) + "%";
+}
+
+function render() {
+  const f = frame, m = f.module || {};
+  let cls = "ok", text = f.link;
+  if (!f.connected) { cls = "bad"; text = "disconnected"; }
+  if (f.low_power) { cls = "bad"; text += " · LOW POWER: robot will not move"; }
+  $("conn-dot").className = "dot " + cls; $("conn-text").textContent = text;
+  const b = $("brain");
+  b.classList.toggle("off", !m.enabled);
+  b.classList.toggle("escaping", !!(m.enabled && f.escaping));
+  if (!f.connected) { $("b-state").textContent = "Link lost"; $("b-facts").textContent = ""; $("b-explain").textContent = "The module may still be running on the robot; this page no longer hears it."; }
+  else if (!m.enabled) { $("b-state").textContent = "Module off"; $("b-facts").textContent = ""; $("b-explain").textContent = "The circuit is on the robot but switched off. Switch it on: the robot stands up and measures the resting level (keep hands away)."; }
+  else if (f.escaping) { $("b-state").textContent = "Escaping"; $("b-facts").textContent = "decided on the robot"; $("b-explain").textContent = "The robot's own board saw the looming hand and is walking back. The laptop did not send anything."; }
+  else { $("b-state").textContent = "The brain is on the robot"; $("b-facts").textContent = `${f.escapes} escape${f.escapes === 1 ? "" : "s"}`; $("b-explain").textContent = "The robot's ESP32 runs the fly circuit every 35 ms and decides by itself; this laptop only listens."; }
+  const tg = $("toggle");
+  tg.textContent = m.enabled ? "Switch module off" : "Switch module on";
+  tg.disabled = !f.connected || m.enabled == null || (!m.enabled && !f.allow_enable);
+  tg.title = !m.enabled && !f.allow_enable ? "Moves the legs: start with --i-have-space" : "";
+  const gf = m.enabled && m.telemetry ? f.gf : null;
+  gauge("gf-l", gf ? gf[0] : null); gauge("gf-r", gf ? gf[1] : null);
+  $("mod").textContent = m.enabled == null ? "unknown" : (m.enabled ? "on" : "off") + (m.telemetry ? ", sending telemetry" : "");
+  $("base").textContent = f.baseline ? `left ${f.baseline[0].toFixed(0)}, right ${f.baseline[1].toFixed(0)}` : "—";
+  $("esc").textContent = f.escapes;
+  $("fw").textContent = f.firmware || "?";
+  const tb = $("trig"); tb.replaceChildren();
+  if (!f.triggers.length) { const r = tb.insertRow(), c = r.insertCell(); c.colSpan = 4; c.className = "small"; c.textContent = "No escapes yet. Bring a hand quickly towards the sensor."; }
+  f.triggers.slice().reverse().forEach(([t, side, drive], i) => {
+    const r = tb.insertRow();
+    r.insertCell().textContent = f.escapes - i;
+    r.insertCell().textContent = t.toFixed(1) + " s";
+    r.insertCell().textContent = sideName(side);
+    r.insertCell().textContent = drive.toFixed(2);
+  });
+  $("events").textContent = f.events.join("\n");
+}
+
+$("toggle").addEventListener("click", async () => {
+  const on = !(frame && frame.module.enabled);
+  try {
+    const r = await fetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: on ? "enable" : "disable" }) });
+    const j = await r.json(); $("msg").textContent = j.ok ? "" : j.error || "command failed";
+  } catch (e) { $("msg").textContent = "server unreachable"; }
+});
+const es = new EventSource("/api/stream");
+es.onmessage = (e) => { try { frame = JSON.parse(e.data); dirty = true; } catch (_) {} };
+es.onerror = () => { $("conn-dot").className = "dot bad"; $("conn-text").textContent = "dashboard disconnected, retrying…"; };
+function loop() {
+  if (dirty) { dirty = false; try { if (frame) render(); drawTrace(); } catch (e) { console.error(e); } }
+  requestAnimationFrame(loop);
+}
+window.addEventListener("resize", () => { dirty = true; });
+loop();
+</script>
+</body>
+</html>

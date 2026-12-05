@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fly escape on the robot</title>
+<link rel="stylesheet" href="/assets/living-signal.css">
+<link rel="icon" href="/assets/neuraffica.svg">
+<style>
+/* Living Signal (served by Flydeck at /assets/living-signal.css): this page's names for its tokens */
+:root {
+  --card: var(--surface); --muted: var(--ink-muted); --line: var(--outline-variant);
+  --accent: var(--primary); --accent-soft: var(--signal-container); --ok: var(--primary);
+  --warn: var(--amber); --bad: var(--coral); --code: var(--surface-high);
+  --serif: var(--font-headline); --sans: var(--font-body); --mono: var(--font-label);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.65 var(--sans); }
+.paper-grid { position: absolute; top: 0; left: 0; right: 0; height: 520px; pointer-events: none; z-index: 0; }
+main { position: relative; z-index: 1; max-width: 820px; margin: 0 auto; padding: 0 16px 96px; }
+.brandrow { display: flex; align-items: center; gap: 12px; padding: 24px 0 0; }
+.brandrow .ls-chip { margin-left: auto; }
+.hero { padding: 56px 0 8px; }
+h1, h2 { font-family: var(--serif); font-weight: 600; line-height: 1.15; margin: 0; color: var(--ink); }
+h1 { font-size: clamp(2.4rem, 6vw, 3.6rem); line-height: 1.04; letter-spacing: -0.015em; margin: 16px 0 20px; }
+h1 .accent { display: block; color: var(--primary); font-style: italic; font-weight: 500; }
+h2 { font-size: clamp(1.5rem, 3.5vw, 1.9rem); letter-spacing: -0.01em; margin: 56px 0 10px; }
+p { margin: 0 0 14px; }
+a { color: var(--primary); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+b { font-weight: 600; }
+.kicker { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--primary); }
+.lede { font-size: 1.2rem; line-height: 1.6; color: var(--ink); }
+.flow { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch; margin: 28px 0 20px; }
+.box { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--r-md); padding: 18px; }
+.box.robot { border-color: var(--primary); background: var(--surface-low); }
+.box b { font: 600 1.1rem/1.2 var(--serif); }
+.box small { display: block; color: var(--muted); font-size: 0.9rem; line-height: 1.5; margin-top: 6px; }
+.arrow { align-self: center; color: var(--muted); font: 500 11px/1.35 var(--mono); letter-spacing: 0.08em; text-align: center; }
+.arrow span { display: block; font: 1.4rem/1.2 var(--sans); color: var(--primary); }
+@media (max-width: 640px) { .flow { grid-template-columns: 1fr; } .arrow span { transform: rotate(90deg); } }
+ol { padding-left: 1.3em; } li { margin-bottom: 8px; } li::marker { color: var(--primary); font: 600 0.95em var(--mono); }
+code { font: 0.88em var(--mono); background: var(--surface-high); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--surface-high); border-radius: var(--r-sm); padding: 12px 14px; overflow-x: auto; font: 0.86rem/1.55 var(--mono); color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="ls-grid paper-grid" aria-hidden="true"></div>
+<main>
+<div class="brandrow">
+  <div class="ls-brand"><img src="/assets/neuraffica.svg" alt="" width="26" height="26"><span class="ls-wordmark"><span class="neura">NEURA</span><span class="ffica">FFICA</span></span></div>
+  <span class="ls-chip">Flydeck guide</span>
+</div>
+<header class="hero">
+  <span class="kicker">Demo · the brain runs on the device</span>
+  <h1>Fly escape, <span class="accent">on the robot</span></h1>
+  <p class="lede">The same fruit-fly looming-escape circuit as the Fly escape demo, but it runs on the Bittle's own
+    ESP32. The robot sees a hand coming, decides and walks back by itself. Flydeck only listens.</p>
+</header>
+
+  <div class="flow">
+    <div class="box robot"><b>On the robot</b><small>IR sensor → 348-neuron circuit every 35 ms → back away and stand.
+      Nothing leaves the board to make the decision.</small></div>
+    <div class="arrow"><span>→</span>5 lines a second</div>
+    <div class="box"><b>On the laptop</b><small>Switches the module on or off and draws what the robot reports:
+      the sensor, the giant fibres, every decision.</small></div>
+  </div>
+
+  <h2>Before you start</h2>
+  <p>The robot needs firmware with the <code>fly_escape</code> module. Stock Petoi firmware does not have it; the demo
+    says so and stops. How to build and flash it: <code>firmware/bittle/fly_escape/README.md</code>.</p>
+
+  <h2>What happens</h2>
+  <ol>
+    <li>Flydeck connects and asks the robot which modules it has (<code>X?</code>).</li>
+    <li>If the module is off, it is switched on (<code>XE</code>): the robot stands and measures the sensor's resting
+      level. Keep hands away for a second. It now backs away from a fast-approaching hand, so give it a metre behind.</li>
+    <li>Flydeck asks for telemetry (<code>XEP</code>) and draws it. A red mark is a decision the robot made.</li>
+    <li>At Stop, telemetry goes off. The module keeps running unless you unticked
+      <b>Leave the module running</b>. The laptop never sends a motion command.</li>
+  </ol>
+  <p>Try it: start the demo, then pull the USB cable or close Flydeck. The robot keeps escaping.</p>
+
+  <h2>Without a robot</h2>
+  <pre>uv run fly-escape-onboard --mock --open</pre>
+  <p>The simulator runs the same model as the board and sends a hand every 8 s: from the left, the right, ahead,
+    then one that only hovers (no escape).</p>
+</main>
+</body>
+</html>

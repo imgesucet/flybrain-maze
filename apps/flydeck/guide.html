@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flydeck guide</title>
+<link rel="stylesheet" href="/assets/living-signal.css">
+<link rel="icon" href="/assets/flydeck.svg">
+<style>
+/* Living Signal (served by Flydeck at /assets/living-signal.css): this page's names for its tokens */
+:root {
+  --card: var(--surface); --muted: var(--ink-muted); --line: var(--outline-variant);
+  --accent: var(--primary); --accent-soft: var(--signal-container); --ok: var(--primary);
+  --warn: var(--amber); --bad: var(--coral); --code: var(--surface-high);
+  --serif: var(--font-headline); --sans: var(--font-body); --mono: var(--font-label);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.65 var(--sans); }
+.paper-grid { position: absolute; top: 0; left: 0; right: 0; height: 640px; pointer-events: none; z-index: 0; }
+main { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 0 16px 96px; }
+.brandrow { display: flex; align-items: center; gap: 12px; padding: 24px 0 0; }
+.brandrow .ls-chip { margin-left: auto; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; margin: 0; color: var(--ink); }
+h1 { font-size: clamp(2.6rem, 7vw, 4.4rem); line-height: 1.04; letter-spacing: -0.015em; }
+h1 .accent { display: block; color: var(--primary); font-style: italic; font-weight: 500; }
+h2 { font-size: clamp(1.7rem, 4vw, 2.2rem); letter-spacing: -0.01em; margin: 80px 0 8px; }
+h3 { font-size: 1.2rem; margin: 0 0 6px; }
+p { margin: 0 0 14px; }
+a { color: var(--primary); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+b, strong { font-weight: 600; }
+.kicker { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--primary); }
+.lede { font-size: 1.2rem; line-height: 1.6; color: var(--ink); max-width: 36em; }
+.sub { color: var(--muted); max-width: 44em; margin-bottom: 24px; }
+
+.hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; padding: 56px 0 24px; }
+.hero svg { width: 100%; height: auto; max-width: 380px; justify-self: center; }
+.hero h1 { margin: 16px 0 20px; }
+.status { display: block; max-width: 36em; margin-top: 8px; padding: 12px 16px; background: var(--surface);
+  border: 1px solid var(--outline-variant); border-left: 4px solid var(--primary); border-radius: var(--r-md);
+  font-size: 0.92rem; line-height: 1.55; color: var(--muted); }
+.status b { color: var(--ink); }
+
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--r-lg); padding: 24px; }
+.card .n { font: 600 11px/1.3 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--primary); display: block; margin-bottom: 14px; }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.card p { font-size: 0.97rem; color: var(--muted); }
+
+.flow { display: grid; grid-template-columns: 1fr auto 1.3fr auto 1fr; gap: 10px; align-items: stretch; margin: 20px 0; }
+.flow .box { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--r-md); padding: 18px; }
+.flow .box.mid { border-color: var(--primary); background: var(--surface-low); }
+.flow .box small { display: block; color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin-top: 4px; }
+.flow .arrow { align-self: center; color: var(--muted); font: 500 11px/1.35 var(--mono); letter-spacing: 0.08em; text-align: center; }
+.flow .arrow span { display: block; font: 1.4rem/1.2 var(--sans); color: var(--primary); }
+
+.tablewrap { overflow-x: auto; border: 1px solid var(--outline-variant); border-radius: var(--r-md); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; min-width: 560px; }
+th, td { padding: 12px 16px; text-align: right; border-bottom: 1px solid var(--outline-variant); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+table:not(.prose) td:not(:first-child):not([style*="text-align:left"]) { font: 500 0.88rem/1.5 var(--mono); }
+thead th { font: 600 10.5px/1.35 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); background: var(--surface-low); }
+tbody tr:last-child td { border-bottom: 0; }
+tr.fly td { font-weight: 600; }
+tr.fly td:first-child { color: var(--primary); }
+table:not(.prose) tr.fly td:not(:first-child) { font-weight: 600; }
+td.good { color: var(--primary); font-weight: 600 !important; }
+.note { font-size: 0.9rem; color: var(--muted); margin-top: 12px; }
+
+.verdict { background: var(--surface); border: 1px solid var(--outline-variant); border-left: 4px solid var(--primary);
+  border-radius: var(--r-md); padding: 18px 22px; margin: 24px 0; }
+.verdict p:last-child { margin: 0; }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 20px 0 0; }
+ol.steps > li { counter-increment: s; position: relative; padding: 0 0 28px 52px; border-left: 1px solid var(--outline-variant); margin-left: 17px; }
+ol.steps > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+ol.steps > li::before { content: counter(s); position: absolute; left: -17px; top: -3px; width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--primary); background: var(--paper); color: var(--primary); font: 600 0.95rem/32px var(--serif); text-align: center; }
+ol.steps .tag { display: inline-block; font: 600 10px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 5px 10px; border-radius: var(--r-full); margin-left: 8px; vertical-align: 3px; white-space: nowrap; }
+.tag.still { border: 1px dashed var(--outline); color: var(--muted); }
+.tag.moves { border: 1px solid var(--amber); color: var(--amber); }
+pre { background: var(--surface-high); border-radius: var(--r-sm); padding: 12px 14px; overflow-x: auto; font: 0.86rem/1.55 var(--mono); margin: 8px 0 12px; color: var(--ink); }
+code { font: 0.88em var(--mono); background: var(--surface-high); padding: 1px 5px; border-radius: 4px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+ul { padding-left: 20px; margin: 0 0 14px; }
+li { margin-bottom: 6px; }
+li::marker { color: var(--primary); }
+ol.steps > li::marker { content: none; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--outline-variant); font-size: 0.88rem; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 1fr; padding-top: 36px; }
+  .grid3, .two { grid-template-columns: 1fr; }
+  .flow { grid-template-columns: 1fr; }
+  .flow .arrow span { transform: rotate(90deg); }
+}
+.todo { border: 1px dashed var(--amber); color: var(--amber); border-radius: var(--r-full); padding: 2px 10px; font-size: 0.9em; }
+.sockets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0 8px; }
+.sockets div { border: 1px solid var(--outline-variant); border-radius: var(--r-md); padding: 14px 8px; text-align: center; font: 600 0.95rem/1.2 var(--mono); background: var(--surface); color: var(--muted); }
+.sockets div.use { border: 2px solid var(--primary); color: var(--primary); background: var(--signal-container); }
+.sockets small { display: block; font: 600 10px/1.3 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; margin-top: 6px; }
+.shot { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--r-md); padding: 14px 16px; font-size: 0.95rem; }
+.shot b { color: var(--primary); }
+table.prose th, table.prose td { text-align: left; vertical-align: top; }
+dl.trouble { margin: 0; }
+dl.trouble dt { font-weight: 600; margin-top: 18px; }
+dl.trouble dd { margin: 4px 0 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="ls-grid paper-grid" aria-hidden="true"></div>
+<main>
+<div class="brandrow">
+  <div class="ls-brand"><img src="/assets/neuraffica.svg" alt="" width="26" height="26"><span class="ls-wordmark"><span class="neura">NEURA</span><span class="ffica">FFICA</span></span></div>
+  <span class="ls-chip">Flydeck guide</span>
+</div>
+
+<section class="hero">
+  <div>
+    <div class="kicker">Fly Brain &amp; Tiny Machines · app</div>
+    <h1>Flydeck</h1>
+    <p class="lede">Pick a robot, pick a fly-brain demo, press Start. Flydeck is a small Mac app that finds your Bittle over Bluetooth, starts any demo in this repo on it, and stops it safely.</p>
+    <div class="status"><b>Tested on the simulator.</b> The Bluetooth path through the app is built the same way as the helper that ran fly-escape over Bluetooth, but has not been tried on the robot yet.</div>
+  </div>
+  <svg viewBox="0 0 360 300" role="img" aria-label="A deck of demo cards, the top one showing a fly">
+    <rect x="70" y="60" width="170" height="210" rx="16" fill="var(--code)" stroke="var(--line)" transform="rotate(-12 155 165)"/>
+    <rect x="120" y="50" width="170" height="210" rx="16" fill="var(--code)" stroke="var(--line)" transform="rotate(8 205 155)"/>
+    <rect x="95" y="45" width="170" height="215" rx="16" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+    <ellipse cx="155" cy="155" rx="22" ry="48" fill="var(--accent)" fill-opacity="0.25" transform="rotate(25 155 155)"/>
+    <ellipse cx="205" cy="155" rx="22" ry="48" fill="var(--accent)" fill-opacity="0.25" transform="rotate(-25 205 155)"/>
+    <ellipse cx="180" cy="165" rx="17" ry="40" fill="var(--ink)"/>
+    <circle cx="180" cy="112" r="15" fill="var(--ink)"/>
+    <circle cx="171" cy="106" r="7" fill="var(--accent)"/>
+    <circle cx="189" cy="106" r="7" fill="var(--accent)"/>
+    <path d="M150 232 h60" stroke="var(--muted)" stroke-width="3" stroke-linecap="round"/>
+  </svg>
+</section>
+
+<section>
+  <h2>What it does</h2>
+  <p class="sub">One window, three steps. Everything stays on your Mac: the page is served from 127.0.0.1 and nothing is sent anywhere.</p>
+  <div class="grid3">
+    <div class="card"><span class="n">1 · Robot</span><h3>Find the robot</h3><p>Scan for it over Bluetooth (or pick the USB cable). Check reads its model, firmware and battery, then lets go of it.</p></div>
+    <div class="card"><span class="n">2 · Demo</span><h3>Pick a demo</h3><p>Every demo in <code>demos/</code> is a card with its settings. Tick <i>Try in simulator</i> to run it with no robot at all.</p></div>
+    <div class="card"><span class="n">3 · Start</span><h3>Start and Stop</h3><p>The demo's dashboard opens inside Flydeck with its live output. Stop (or quitting Flydeck) always lays the robot down to rest.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Install</h2>
+  <p class="sub">Once. Flydeck.app needs a Mac with Apple Silicon and nothing else: no Python, no uv, no copy of the code.</p>
+  <ol class="steps">
+    <li><h3>Download</h3><p>Get <code>Flydeck-&lt;version&gt;-macos-arm64.dmg</code> from the <a href="https://github.com/Neuraffica/flybrain/releases/latest">latest release</a>, open it and drag <b>Flydeck</b> to <b>Applications</b>.</p></li>
+    <li><h3>Open it the first time</h3><p>macOS refuses at first: the app is not notarized by Apple. Click <b>Done</b>, open System Settings › Privacy &amp; Security, click <b>Open Anyway</b> next to the line about Flydeck, and confirm. Or run <code>xattr -dr com.apple.quarantine /Applications/Flydeck.app</code> in Terminal. After that it opens like any app.</p></li>
+    <li><h3>Or build it yourself</h3><p>In a clone of the repository: <code>uv run flydeck build-app</code> writes <code>dist/Flydeck.app</code> and a <code>.dmg</code>; <code>uv run flydeck install-app</code> also puts the app in <code>~/Applications</code>.</p></li>
+  </ol>
+</section>
+
+<section>
+  <h2>First run</h2>
+  <ol class="steps">
+    <li><h3>The Flydeck window opens</h3><p>Robot on the left, demo cards on the right. Guides and a demo's dashboard open in their own Flydeck windows; web links open in your browser.</p></li>
+    <li><h3>Switch the robot on</h3><p>Long-press the battery button until the lights come on. Close the Petoi phone app: a robot connected to a phone does not show up in a scan.</p></li>
+    <li><h3>Scan, and allow Bluetooth</h3><p>Press <b>Scan</b>. The first time, macOS asks <i>"Flydeck" would like to use Bluetooth</i>: click <b>Allow</b>. macOS remembers the answer. Your robot appears as something like <code>BittleC2_BLE</code> (the name can change between days).</p></li>
+    <li><h3>Use, then Check</h3><p>Press <b>Use</b> next to it. Flydeck checks it straight away: model, firmware and battery voltage. Flydeck remembers this robot next time.</p></li>
+  </ol>
+</section>
+
+<section>
+  <h2>Running a demo</h2>
+  <p class="sub">Click a card, choose its settings, press <b>Start</b>. One demo runs at a time; while it runs, the robot panel says <i>connected by</i> and the demo has the link to itself.</p>
+  <div class="tablewrap"><table class="prose">
+    <thead><tr><th>Demo</th><th>Needs</th><th>Moves the legs when</th></tr></thead>
+    <tbody>
+      <tr><td>Fly compass</td><td>the robot</td><td>mode is hold or sweep</td></tr>
+      <tr><td>Fly escape</td><td>IR sensor on socket 39/36, 1 m clear behind, no direct daylight</td><td>mode is escape</td></tr>
+      <tr><td>Fly escape (on the robot)</td><td>the escape module in the robot's firmware (<code>firmware/bittle/fly_escape</code>)</td><td><i>Switch the module on</i> is ticked (the robot then moves by itself)</td></tr>
+      <tr><td>Hello robot</td><td>the robot</td><td><i>Take a few steps</i> is ticked</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="text-align:left">Every demo stands the robot up (that moves the legs a little) and lays it down at the end.</p>
+  <div class="verdict"><p><b>The space check.</b> When your settings make the robot walk, Flydeck shows <i>The robot has space to move</i>. Tick it every time you start: clear the floor around and behind the robot first. In the simulator nothing real moves, so it is not asked.</p></div>
+  <p>While it runs you see its state (<i>connecting</i>, <i>calibrating</i>, <i>running</i>, or <i>needs attention</i> with the reason), its dashboard, and its output under <b>Output</b>. <b>Open in its own window</b> gives the dashboard a whole window.</p>
+  <p><b>Stop</b> asks the demo to stop: it halts any gait and lays the robot down, usually within a few seconds. If a demo does not finish within 20 seconds, Flydeck ends it by force and tells you that <b>the robot may still be standing</b>: switch it off with its battery button or lift it.</p>
+  <p><b>Quit Flydeck</b> (the button, closing the window, Cmd-Q, or Quit on the Dock icon) stops a running demo the same way first. Even if Flydeck is force-quit, the demo is still stopped.</p>
+</section>
+
+<section>
+  <h2>Add your own demo</h2>
+  <pre><code>git clone https://github.com/Neuraffica/flybrain.git
+cd flybrain
+uv sync
+uv run flydeck new-demo fly-groom
+uv sync
+uv run fly-groom --mock --open</code></pre>
+  <p>This copies the <code>hello-robot</code> template to <code>demos/fly-groom</code> with the names filled in and adds it to the workspace. Then, in Flydeck, press <b>Use my flybrain folder…</b> above the demo cards (or Demos › Use my flybrain folder… in the menu bar) and choose the <code>flybrain</code> folder. Flydeck now shows that folder's demos, yours included, and runs them with that folder's Python and Flydeck's Bluetooth permission. Flydeck remembers the folder; <b>Use the built-in demos</b> switches back. After another <code>uv sync</code>, press <b>Reload list</b>. If the folder has no <code>.venv</code> yet, Flydeck says so: run <code>uv sync</code> in it. The 15-minute path, the rules, and the robot API are in <a href="../../docs/adding-a-demo.md"><code>docs/adding-a-demo.md</code></a>.</p>
+</section>
+
+<section>
+  <h2>From a terminal</h2>
+  <pre><code>uv run flydeck            # the same page: a window on a Mac, the browser elsewhere
+uv run flydeck --browser  # in the web browser
+uv run flydeck list       # which demos Flydeck sees, and any problems</code></pre>
+  <p>This is the way on Windows, Linux and Intel Macs. On macOS, started this way, macOS stops any program that touches Bluetooth, because Terminal has no Bluetooth permission. Flydeck says so on its page and explains a killed demo. Use the app for Bluetooth; it can show the demos of your folder.</p>
+</section>
+
+<section>
+  <h2>Troubleshooting</h2>
+  <dl class="trouble">
+    <dt>Scan finds no robot</dt>
+    <dd>Is the battery on (long-press the button)? Is the Petoi phone app, or another computer, connected to it? Close it and scan again. Move closer; the bars show signal strength.</dd>
+    <dt>"Flydeck is not allowed to use Bluetooth"</dt>
+    <dd>You clicked Don't Allow once. Open System Settings › Privacy &amp; Security › Bluetooth, switch Flydeck on, then quit and reopen Flydeck.</dd>
+    <dt>"Low power ... The robot won't move"</dt>
+    <dd>The board runs on USB power but the servos have none: switch the battery on, or charge it.</dd>
+    <dt>Fly escape: calibration failed, escapes refused</dt>
+    <dd>Daylight blinds the infrared sensor (it reads about 50 to 170 instead of about 3200). Move the robot away from windows, keep hands away for the first 2 seconds, and press Recalibrate in its dashboard.</dd>
+    <dt>"Showing the built-in demos. ... is not there any more"</dt>
+    <dd>The flybrain folder you chose was moved or deleted. Press <b>Use my flybrain folder…</b> and choose it again.</dd>
+    <dt>"... has no Python environment yet" or "cannot run Flydeck"</dt>
+    <dd>Open Terminal in that folder and run <code>uv sync</code>, then choose the folder again.</dd>
+    <dt>A card says "not installed: run uv sync"</dt>
+    <dd>A new demo folder is there but not installed yet. Run <code>uv sync</code>, then Reload list.</dd>
+    <dt>A card shows an error</dt>
+    <dd>That demo's <code>flydeck.py</code> failed to load or is not valid; the card says why. The other demos still work.</dd>
+    <dt>Something else</dt>
+    <dd>The app writes a log to <code>~/Library/Logs/Flydeck.log</code>. Each demo's output is under <b>Output</b>. Runs are saved in <code>runs/</code>: for the built-in demos in <code>~/Library/Application Support/flybrain/runs</code>, for your folder's demos in that folder.</dd>
+    <dt>Can I use a browser instead?</dt>
+    <dd>The page is served on your Mac only, at an address like <code>http://127.0.0.1:8760</code>; while Flydeck runs you can open that address in a browser too. From a clone, <code>uv run flydeck --browser</code> opens it there directly.</dd>
+  </dl>
+</section>
+
+<footer>Flydeck is part of the flybrain starter kit for Fly Brain &amp; Tiny Machines. Source: <code>apps/flydeck</code>.</footer>
+</main>
+</body>
+</html>

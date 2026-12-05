@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fly escape guide</title>
+<link rel="stylesheet" href="/assets/living-signal.css">
+<link rel="icon" href="/assets/neuraffica.svg">
+<style>
+/* Living Signal (served by Flydeck at /assets/living-signal.css): this page's names for its tokens */
+:root {
+  --card: var(--surface); --muted: var(--ink-muted); --line: var(--outline-variant);
+  --accent: var(--primary); --accent-soft: var(--signal-container); --ok: var(--primary);
+  --warn: var(--amber); --bad: var(--coral); --code: var(--surface-high);
+  --serif: var(--font-headline); --sans: var(--font-body); --mono: var(--font-label);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.65 var(--sans); }
+.paper-grid { position: absolute; top: 0; left: 0; right: 0; height: 640px; pointer-events: none; z-index: 0; }
+main { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 0 16px 96px; }
+.brandrow { display: flex; align-items: center; gap: 12px; padding: 24px 0 0; }
+.brandrow .ls-chip { margin-left: auto; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; margin: 0; color: var(--ink); }
+h1 { font-size: clamp(2.6rem, 7vw, 4.4rem); line-height: 1.04; letter-spacing: -0.015em; }
+h1 .accent { display: block; color: var(--primary); font-style: italic; font-weight: 500; }
+h2 { font-size: clamp(1.7rem, 4vw, 2.2rem); letter-spacing: -0.01em; margin: 80px 0 8px; }
+h3 { font-size: 1.2rem; margin: 0 0 6px; }
+p { margin: 0 0 14px; }
+a { color: var(--primary); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+b, strong { font-weight: 600; }
+.kicker { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--primary); }
+.lede { font-size: 1.2rem; line-height: 1.6; color: var(--ink); max-width: 36em; }
+.sub { color: var(--muted); max-width: 44em; margin-bottom: 24px; }
+
+.hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; padding: 56px 0 24px; }
+.hero svg { width: 100%; height: auto; max-width: 380px; justify-self: center; }
+.hero h1 { margin: 16px 0 20px; }
+.status { display: block; max-width: 36em; margin-top: 8px; padding: 12px 16px; background: var(--surface);
+  border: 1px solid var(--outline-variant); border-left: 4px solid var(--primary); border-radius: var(--r-md);
+  font-size: 0.92rem; line-height: 1.55; color: var(--muted); }
+.status b { color: var(--ink); }
+
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--r-lg); padding: 24px; }
+.card .n { font: 600 11px/1.3 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--primary); display: block; margin-bottom: 14px; }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.card p { font-size: 0.97rem; color: var(--muted); }
+
+.flow { display: grid; grid-template-columns: 1fr auto 1.3fr auto 1fr; gap: 10px; align-items: stretch; margin: 20px 0; }
+.flow .box { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--r-md); padding: 18px; }
+.flow .box.mid { border-color: var(--primary); background: var(--surface-low); }
+.flow .box small { display: block; color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin-top: 4px; }
+.flow .arrow { align-self: center; color: var(--muted); font: 500 11px/1.35 var(--mono); letter-spacing: 0.08em; text-align: center; }
+.flow .arrow span { display: block; font: 1.4rem/1.2 var(--sans); color: var(--primary); }
+
+.tablewrap { overflow-x: auto; border: 1px solid var(--outline-variant); border-radius: var(--r-md); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; min-width: 560px; }
+th, td { padding: 12px 16px; text-align: right; border-bottom: 1px solid var(--outline-variant); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+table:not(.prose) td:not(:first-child):not([style*="text-align:left"]) { font: 500 0.88rem/1.5 var(--mono); }
+thead th { font: 600 10.5px/1.35 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); background: var(--surface-low); }
+tbody tr:last-child td { border-bottom: 0; }
+tr.fly td { font-weight: 600; }
+tr.fly td:first-child { color: var(--primary); }
+table:not(.prose) tr.fly td:not(:first-child) { font-weight: 600; }
+td.good { color: var(--primary); font-weight: 600 !important; }
+.note { font-size: 0.9rem; color: var(--muted); margin-top: 12px; }
+
+.verdict { background: var(--surface); border: 1px solid var(--outline-variant); border-left: 4px solid var(--primary);
+  border-radius: var(--r-md); padding: 18px 22px; margin: 24px 0; }
+.verdict p:last-child { margin: 0; }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 20px 0 0; }
+ol.steps > li { counter-increment: s; position: relative; padding: 0 0 28px 52px; border-left: 1px solid var(--outline-variant); margin-left: 17px; }
+ol.steps > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+ol.steps > li::before { content: counter(s); position: absolute; left: -17px; top: -3px; width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--primary); background: var(--paper); color: var(--primary); font: 600 0.95rem/32px var(--serif); text-align: center; }
+ol.steps .tag { display: inline-block; font: 600 10px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 5px 10px; border-radius: var(--r-full); margin-left: 8px; vertical-align: 3px; white-space: nowrap; }
+.tag.still { border: 1px dashed var(--outline); color: var(--muted); }
+.tag.moves { border: 1px solid var(--amber); color: var(--amber); }
+pre { background: var(--surface-high); border-radius: var(--r-sm); padding: 12px 14px; overflow-x: auto; font: 0.86rem/1.55 var(--mono); margin: 8px 0 12px; color: var(--ink); }
+code { font: 0.88em var(--mono); background: var(--surface-high); padding: 1px 5px; border-radius: 4px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+ul { padding-left: 20px; margin: 0 0 14px; }
+li { margin-bottom: 6px; }
+li::marker { color: var(--primary); }
+ol.steps > li::marker { content: none; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--outline-variant); font-size: 0.88rem; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 1fr; padding-top: 36px; }
+  .grid3, .two { grid-template-columns: 1fr; }
+  .flow { grid-template-columns: 1fr; }
+  .flow .arrow span { transform: rotate(90deg); }
+}
+.todo { border: 1px dashed var(--amber); color: var(--amber); border-radius: var(--r-full); padding: 2px 10px; font-size: 0.9em; }
+.sockets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0 8px; }
+.sockets div { border: 1px solid var(--outline-variant); border-radius: var(--r-md); padding: 14px 8px; text-align: center; font: 600 0.95rem/1.2 var(--mono); background: var(--surface); color: var(--muted); }
+.sockets div.use { border: 2px solid var(--primary); color: var(--primary); background: var(--signal-container); }
+.sockets small { display: block; font: 600 10px/1.3 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="ls-grid paper-grid" aria-hidden="true"></div>
+<main>
+<div class="brandrow">
+  <div class="ls-brand"><img src="/assets/neuraffica.svg" alt="" width="26" height="26"><span class="ls-wordmark"><span class="neura">NEURA</span><span class="ffica">FFICA</span></span></div>
+  <span class="ls-chip">Flydeck guide</span>
+</div>
+
+<section class="hero">
+  <div>
+    <div class="kicker">Fly Brain &amp; Tiny Machines · demo</div>
+    <h1>Fly escape</h1>
+    <p class="lede">A fruit fly escapes a looming swatter in a few milliseconds, using a small circuit of neurons that react to things rushing towards it. Here a model of that circuit, wired from the fly connectome, makes a robot dog step back from an approaching hand.</p>
+    <div class="status"><b>Run on a real Bittle X+Arm over USB.</b> The dog backs away from a hand on either side and stands up again each time. Keep it away from windows: daylight blinds the sensor.</div>
+  </div>
+  <svg viewBox="0 0 360 300" role="img" aria-label="A hand growing larger as it approaches the robot's sensor">
+    <circle cx="70" cy="150" r="14" fill="var(--accent)" fill-opacity="0.18"/>
+    <circle cx="125" cy="150" r="24" fill="var(--accent)" fill-opacity="0.32"/>
+    <circle cx="190" cy="150" r="40" fill="var(--accent)" fill-opacity="0.55"/>
+    <image data-bittle="still" href="data:image/webp;base64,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" x="215" y="75" width="145" height="145" transform="translate(575 0) scale(-1 1)"/>
+    <path d="M272 222 h50" stroke="var(--muted)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M322 222 l-10 -7 v14 z" fill="var(--muted)"/>
+    <text x="297" y="245" text-anchor="middle" font-family="var(--mono)" font-size="11" fill="var(--muted)">steps back</text>
+    <text x="130" y="215" text-anchor="middle" font-family="var(--mono)" font-size="11" fill="var(--muted)">a hand, looming</text>
+  <!-- BITTLE ART NOTICE
+Bittle simulator artwork, revision 1
+
+Source geometry: PetoiCamp/ros_opencat, ros1 commit
+85962928970ee47f38d53cad56f8e304863a87f5, directory
+petoi_ROS_model_docs/bittle_ros/bittle_description (meshes and URDF).
+https://github.com/PetoiCamp/ros_opencat/tree/85962928970ee47f38d53cad56f8e304863a87f5/petoi_ROS_model_docs/bittle_ros/bittle_description
+The package and repository each contain an MIT LICENSE (both reproduced below).
+
+Changes: offline Blender/Cycles lighting, black/yellow materials, original
+modeled double infrared board and lenses, standing/folded poses, and eight
+illustrative gait frames. Accessory, rendering code and derived images are
+provided under MIT with these source notices. Copyright (c) 2026 Neuraffica.
+The generic Bittle mesh is used as the Bittle X exterior; internal electronics
+are not represented. Joint poses illustrate simulator state, not measured
+servo angles. No product photography, textures or HDRIs are redistributed.
+Petoi and Bittle names/marks belong to their respective owners; no endorsement.
+
+Visual reference only (not included in shipped assets):
+https://www.petoi.com/products/petoi-robot-dog-bittle-x-voice-controlled
+https://www.petoi.com/pages/bittle-smart-robot-dog-model-overview
+
+Reproduction in the flybrain worktree:
+  uv venv work/render-env --python 3.11
+  uv pip install --python work/render-env/bin/python bpy==5.0.1 pillow==13.0.0
+  python3 scripts/bittle-art/fetch.py
+  work/render-env/bin/python scripts/bittle-art/render.py
+  work/render-env/bin/python scripts/bittle-art/sync.py /absolute/path/to/synaptix-worktree
+
+top.webp and side.webp are ten horizontal 384px tiles: stand, rest, then eight
+phases. head.webp is a separate 384px layer with the neck pivot at (192,134.94).
+Orthographic width is 32cm; +X on the model is forward. Top sensor origin is
+(192,85.8). Side sensor x is 298.2; floor y is 360. Rendering parameters are
+in scripts/bittle-art/render.py. The web simulator needs top/head only; side
+is shipped there too to keep the artwork distribution identical.
+
+flybrain is the artwork source of truth. sync.py regenerates manifest.json
+(SHA-256 and bytes), copies all asset files into apps/web/public/bittle, and
+updates the guide's embedded still. Commit both copies together after edits.
+Assets load from the local demo server/site only when their view is drawn.
+
+Package licence:
+MIT License
+
+Copyright (c) 2018 Toshinori Kitamura
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Repository licence:
+MIT License
+
+Copyright (c) 2022 cc
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+  </svg>
+</section>
+
+<h2>What you will see</h2>
+<p class="sub">On the table and on a live dashboard on the laptop.</p>
+<div class="grid3">
+  <div class="card"><span class="n">01 · on the floor</span><h3>The escape</h3><p>Bring a hand quickly towards the dog's head. It walks backwards for about a second, then stands again. A hand that stops a little way off and hovers is the harder case: watch which models fire.</p></div>
+  <div class="card"><span class="n">02 · on the screen</span><h3>The circuit</h3><p>Two traces show how close something is on each side. Below them, a mark appears whenever each model decides to escape, and the escape neuron's drive climbs towards its threshold.</p></div>
+  <div class="card"><span class="n">03 · the comparison</span><h3>Five models, one input</h3><p>The fly wiring, the same neurons rewired, a random network, and two simple rules all see the same readings. Only one of them, the driver, moves the dog. The others are scored against it.</p></div>
+</div>
+
+<h2>How it works</h2>
+<p class="sub">An infrared proximity sensor stands in for the fly's eye. The model runs on the laptop; the dog is the body.</p>
+<div class="flow">
+  <div class="box"><h3>Proximity sensor</h3><small>Two infrared channels on the dog's head. Each reads high with nothing in front and drops as a hand comes close, over a narrow band of distances only.</small></div>
+  <div class="arrow"><span>→</span>left, right</div>
+  <div class="box mid"><h3>Escape circuit on the laptop</h3><small>Looming-sensitive neurons on each side feed the giant fibre, the fly's escape command neuron. When its drive crosses threshold, the model says "escape" and on which side the threat is.</small></div>
+  <div class="arrow"><span>→</span>escape</div>
+  <div class="box"><h3>Bittle X</h3><small>Walks straight back for about one second, then stands. While it walks the sensor is not read: reading it would stop the walk.</small></div>
+</div>
+<p class="note">The sensor is not an eye. It sees one number per side, not an image, so the "looming" the circuit gets is how fast those numbers change. That is a fair test of the circuit's timing and of its left/right decision, not of fly vision.</p>
+
+<h2>What to expect, in numbers</h2>
+<p class="sub">From the offline benchmark: 384 simulated hand approaches, slow to fast, from both sides, at 12 and 28 readings a second.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Model</th><th>Approaches caught</th><th>False escapes</th><th>Time to escape</th></tr></thead>
+<tbody>
+<tr class="fly"><td>Fly wiring</td><td>100%</td><td>1.9 per minute</td><td>78 ms</td></tr>
+<tr><td>Rewired wiring</td><td>71%</td><td>1.5 per minute</td><td>90 ms</td></tr>
+<tr><td>Random wiring</td><td>0%</td><td>0</td><td>never</td></tr>
+<tr><td>Proximity threshold</td><td>100%</td><td>1.5 per minute</td><td>125 ms</td></tr>
+<tr><td>Looming-rate threshold</td><td>100%</td><td>1.2 per minute</td><td>62 ms</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Rewired is the mean of 5 shuffles and random of 3, with the same settings as the fly wiring. False escapes are counted on hands that stop short, hover or drift slowly. Numbers come from <code>packages/flybrain-models/src/flybrain_models/escape_benchmark.json</code>.</p>
+
+<div class="verdict">
+  <p><b>What this shows.</b> The fly's wiring makes a working escape reflex: it catches every simulated approach, from either side, and keeps working at half the reading rate. Shuffle the wiring and it loses approaches seen by one side only; randomise it and it never fires.</p>
+  <p><b>What it does not show.</b> It is not better than a plain rule. The looming-rate threshold is faster and has fewer false escapes, and a shuffled circuit that gets its own tuned settings does as well as the real one. This pathway is close to a straight line from sensor to trigger, so once the gains are tuned the exact wiring matters little.</p>
+  <p><b>One thing the wiring did reveal.</b> In this fly the right giant fiber gets about half again as many inputs as the left (967 against 634). On the robot that first showed up as a dog that fled from one side only. Each side now has its own trigger level.</p>
+</div>
+
+<p class="note">The same model also compiles into the robot's own firmware (BiBoard V1, +20 KB flash, +4 KB RAM), so it could run on the dog without the laptop. That build has been compiled but not yet flashed or tried on the robot. See <code>firmware/bittle/fly_escape/</code>.</p>
+
+<h2>Try it without the robot</h2>
+<p class="sub">A simulated dog, sensor and hand, drawn from above. Do this first; it takes one command.</p>
+<pre><code>uv sync
+uv run fly-escape --mock --open</code></pre>
+<p>The browser opens on the simulator with the dog standing. Wait 2 seconds while the simulated sensor is calibrated. Then press an <b>Approach now</b> button: a hand comes in slowly or fast, from the left, the right or head-on. The two sensor beams on the dog's head light up as each side sees the hand; when the model driving the dog decides to escape, the dog flashes, walks back and stands again. You can also drag the hand yourself.</p>
+<p>Some hands are not threats: one that hovers in front, one that lunges and stops short, one that drifts in very slowly, one that moves away. A good escape circuit should leave these alone. Turn on <b>Random</b> and the simulator keeps sending a mix of both, from a seed you can see and change, and scores every model against what each approach really was: threats caught, false escapes, reaction time, whether it got the side right. Pick another model under <b>Driving the dog</b> to watch how the dog behaves with it.</p>
+<div class="two">
+  <div class="card"><h3>Same run, no browser</h3><pre><code>uv run fly-escape --mock --mock-random 7 --no-dashboard --duration 120</code></pre><p>Two minutes of random approaches from seed 7, then the scoreboard in the terminal. The same seed gives the same approaches.</p></div>
+  <div class="card"><h3>A real recording</h3><pre><code>uv run fly-escape --replay packages/flybrain-models/tests/fixtures/ir_hand_approaches_usb.json</code></pre><p>Hand approaches recorded from the real sensor, played back through all five models with no robot.</p></div>
+</div>
+<p class="note">One thing to know when reading the scores: while the dog walks back, the sensor is not read (on the real robot a read would stop the walk), and the simulator does the same. So once the driving model has escaped, the other models see nothing more of that approach. To compare the models on equal terms, run with <code>--mode observe</code>: the dog stays still and every model sees every approach to the end.</p>
+
+<h2>Wiring the sensor</h2>
+<p class="sub">The Petoi double infrared proximity sensor plugs into one of the four Grove sockets on the robot's main board.</p>
+<p><b>Switch the battery off before plugging anything in.</b> The cable only fits one way round.</p>
+<p>The board's four sockets, from the robot's left to its right:</p>
+<div class="sockets">
+  <div>UART</div><div>I2C</div><div class="use">39/36<small>this sensor</small></div><div>35/34</div>
+</div>
+<p class="note">The socket labelled 39/36 connects the sensor's two channels to the board's analog pins 39 and 36. The app reads them directly and does not switch on the firmware's own sensor module (which would start reactions of its own).</p>
+<p><b>Where to put it on the arm version.</b> Strap the sensor across the top of the yellow head cover, facing forward and slightly up, and clear of the claw. This is our suggestion: Petoi documents no mount for the arm version. Make sure the arm cannot hit it and the cable has slack when the head turns.</p>
+
+<h2>With the real dog</h2>
+<p class="sub">In this order. Each step only adds motion once the one before looks right.</p>
+
+<div class="card" style="margin-bottom:28px">
+<h3>Before you start</h3>
+<ul>
+  <li>Bittle X with the arm, firmware built as "Bittle X+Arm", battery charged and switched on.</li>
+  <li>The proximity sensor in the socket labelled 39/36, strapped to the head as above.</li>
+  <li>A USB-C <b>data</b> cable, or Bluetooth (see below).</li>
+  <li>Floor space: about a metre clear behind the dog. It walks backwards.</li>
+</ul>
+</div>
+
+<ol class="steps">
+  <li><h3>Read the sensor <span class="tag still">no movement</span></h3>
+    <pre><code>uv run flybrain-bittle probe --analog 36,39 --seconds 5</code></pre>
+    <p>Prints both channels about 25 times a second and a minimum and maximum for each second. With nothing in front you want about 3400 on both; move a hand in and both should fall towards 0. If one stays near 0, the cable or the socket is wrong.</p></li>
+  <li><h3>Find which side is which <span class="tag still">no movement</span></h3>
+    <pre><code>uv run fly-escape --calibrate-sides</code></pre>
+    <p>Once per robot. After the 2 seconds hands-off, hold a hand about 10 cm from the robot's <b>left</b> side of the sensor (its own left: your right if you face it) until the dashboard says "got it", then take it away. The dog does not move meanwhile. The answer is remembered for this robot, so later runs use it by themselves; the dashboard shows which pin is the left and whether it was calibrated. The <b>Calibrate sides</b> button does the same while the demo runs. In Flydeck: tick "Calibrate sides at start".</p></li>
+  <li><h3>Observe <span class="tag still">stands, then still</span></h3>
+    <pre><code>uv run fly-escape</code></pre>
+    <p>The dog stands. Keep hands away for 2 seconds while the resting level is measured; the app refuses escape mode if a channel reads about 0 (unplugged) or is very noisy. Then open <a href="http://127.0.0.1:8766/">http://127.0.0.1:8766</a> and bring a hand in, fast and slow, from each side. Watch which models mark an escape.</p></li>
+  <li><h3>Escape <span class="tag moves">the dog walks</span></h3>
+    <pre><code>uv run fly-escape --i-have-space</code></pre>
+    <p>Now the driver model's escape makes the dog walk back for a second and stand again. At most one escape every 3 seconds and six a minute, whatever the model says. Pick another driver on the dashboard to compare how the dog behaves under each model.</p></li>
+</ol>
+<p style="margin-top:24px"><b>To stop:</b> press <code>Ctrl-C</code>. The dog stands if it was walking, then lies down and its servos switch off.</p>
+
+<div class="two" style="margin-top:28px">
+  <div class="card"><h3>Over Bluetooth</h3><pre><code>uv run flybrain-bittle ble-run -- uv run fly-escape --ble</code></pre><p>On a Mac, start Bluetooth commands through this helper; macOS asks once whether "Flybrain BLE" may use Bluetooth. Sensor readings come more slowly over Bluetooth than over USB.</p></div>
+  <div class="card"><h3>Replay a session</h3><pre><code>uv run fly-escape --replay runs/escape-&lt;stamp&gt;</code></pre><p>Every run logs the raw sensor readings, every model's triggers and every escape under <code>runs/</code>.</p></div>
+</div>
+
+<h2>If something looks wrong</h2>
+<div class="tablewrap">
+<table style="min-width:480px">
+<thead><tr><th>What you see</th><th style="text-align:left">What to do</th></tr></thead>
+<tbody>
+<tr><td>"Calibration FAILED", both sides rest near 0 to 200</td><td style="text-align:left">Daylight is blinding the sensor. Move the dog away from windows or shade the sensor, then press Recalibrate.</td></tr>
+<tr><td>"calibration FAILED … rests at 0"</td><td style="text-align:left">Sensor unplugged, in the wrong socket, or a hand in front during the first 2 seconds. Check with the probe, then press Recalibrate.</td></tr>
+<tr><td>Escapes on the wrong side</td><td style="text-align:left">Press <b>Calibrate sides</b> (see above). To force it for one run: <code>--swap-sides</code> or <code>--no-swap-sides</code>.</td></tr>
+<tr><td>"Sides not calibrated"</td><td style="text-align:left">This robot has not had the side check yet, so pin 36 is taken as its left. Press <b>Calibrate sides</b> once.</td></tr>
+<tr><td>Escapes with nobody near</td><td style="text-align:left">Turn on Hands off (<code>H</code>) and watch the False column; sunlight and shiny surfaces disturb infrared sensors.</td></tr>
+<tr><td>The dog does not move</td><td style="text-align:left">Is the dashboard in Escape mode, and was the app started with <code>--i-have-space</code>? A "low power" message means the battery is off or flat.</td></tr>
+<tr><td>Port 8766 is taken</td><td style="text-align:left"><code>--http-port 8767</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>What has not been checked on a real dog</h2>
+<p class="sub">Measured so far: the sensor reads work over USB, about 28 readings a second, and the robot does not move while they run.</p>
+<div class="two">
+  <div class="card"><h3>Not yet tried</h3><ul>
+    <li>Escape mode on the robot: how far one second of walking back takes it, and whether it stands cleanly every time.</li>
+    <li>Which sensor pin is the robot's left.</li>
+    <li>The sensor over Bluetooth, and how many readings a second it gives there.</li>
+    <li>The suggested mount on the arm version.</li>
+  </ul></div>
+  <div class="card"><h3>Hardware results</h3><ul>
+    <li>Sensor reads: about 80 a second from the probe, about 27 a second in the app, over USB. The dog does not move.</li>
+    <li>Observe mode: calibrated and caught hand approaches.</li>
+    <li>Escape mode, first model: 6 escapes in 45 s, each one stood up again, but only for a hand on one side.</li>
+    <li>Escape mode, fixed model: 6 escapes in 90 s, 4 from the left and 2 from the right, each one stood up again; 2 more were held back by the limit of 6 a minute.</li>
+    <li>Daylight: beside a window at midday the sensor read as if permanently covered and calibration refused to start. Away from the window it read normally at once.</li>
+    <li>Calibration also refused to start when a hand was in front of the sensor, as designed.</li>
+    <li>On that dog the half of the sensor on pin 39 was on its left; on a second dog it was pin 36. It depends on which way round the sensor is strapped on, hence the side check.</li>
+    <li>Over Bluetooth: 3 escapes in 90 s, each one stood up again. The sensor is read about 10 times a second there, against about 26 over USB, so a very fast hand gives the model fewer readings.</li>
+    <li>Not yet tried on the robot: backing away with a turn.</li>
+  </ul></div>
+</div>
+
+<footer>
+  Connectome data: FlyWire FAFB v783, CC BY 4.0 (Dorkenwald et al. 2024; Schlegel et al. 2024). Benchmark numbers come from <code>packages/flybrain-models/src/flybrain_models/escape_benchmark.json</code>. More detail: <code>demos/fly-escape/README.md</code>.
+</footer>
+</main>
+</body>
+</html>

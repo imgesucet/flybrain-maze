@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fly pursuit guide</title>
+<link rel="stylesheet" href="/assets/living-signal.css">
+<link rel="icon" href="/assets/neuraffica.svg">
+<style>
+/* Living Signal (served by Flydeck at /assets/living-signal.css): this page's names for its tokens */
+:root {
+  --card: var(--surface); --muted: var(--ink-muted); --line: var(--outline-variant);
+  --accent: var(--primary); --accent-soft: var(--signal-container); --ok: var(--primary);
+  --warn: var(--amber); --bad: var(--coral); --code: var(--surface-high);
+  --serif: var(--font-headline); --sans: var(--font-body); --mono: var(--font-label);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.65 var(--sans); }
+.paper-grid { position: absolute; top: 0; left: 0; right: 0; height: 640px; pointer-events: none; z-index: 0; }
+main { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 0 16px 96px; }
+.brandrow { display: flex; align-items: center; gap: 12px; padding: 24px 0 0; }
+.brandrow .ls-chip { margin-left: auto; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; margin: 0; color: var(--ink); }
+h1 { font-size: clamp(2.6rem, 7vw, 4.4rem); line-height: 1.04; letter-spacing: -0.015em; }
+h1 .accent { display: block; color: var(--primary); font-style: italic; font-weight: 500; }
+h2 { font-size: clamp(1.7rem, 4vw, 2.2rem); letter-spacing: -0.01em; margin: 80px 0 8px; }
+h3 { font-size: 1.2rem; margin: 0 0 6px; }
+p { margin: 0 0 14px; }
+a { color: var(--primary); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+b, strong { font-weight: 600; }
+.kicker { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--primary); }
+.lede { font-size: 1.2rem; line-height: 1.6; color: var(--ink); max-width: 36em; }
+.sub { color: var(--muted); max-width: 44em; margin-bottom: 24px; }
+
+.hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; padding: 56px 0 24px; }
+.hero svg { width: 100%; height: auto; max-width: 380px; justify-self: center; }
+.hero h1 { margin: 16px 0 20px; }
+.status { display: block; max-width: 36em; margin-top: 8px; padding: 12px 16px; background: var(--surface);
+  border: 1px solid var(--outline-variant); border-left: 4px solid var(--primary); border-radius: var(--r-md);
+  font-size: 0.92rem; line-height: 1.55; color: var(--muted); }
+.status b { color: var(--ink); }
+
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--r-lg); padding: 24px; }
+.card .n { font: 600 11px/1.3 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--primary); display: block; margin-bottom: 14px; }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.card p { font-size: 0.97rem; color: var(--muted); }
+
+.flow { display: grid; grid-template-columns: 1fr auto 1.3fr auto 1fr; gap: 10px; align-items: stretch; margin: 20px 0; }
+.flow .box { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--r-md); padding: 18px; }
+.flow .box.mid { border-color: var(--primary); background: var(--surface-low); }
+.flow .box small { display: block; color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin-top: 4px; }
+.flow .arrow { align-self: center; color: var(--muted); font: 500 11px/1.35 var(--mono); letter-spacing: 0.08em; text-align: center; }
+.flow .arrow span { display: block; font: 1.4rem/1.2 var(--sans); color: var(--primary); }
+
+.tablewrap { overflow-x: auto; border: 1px solid var(--outline-variant); border-radius: var(--r-md); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; min-width: 560px; }
+th, td { padding: 12px 16px; text-align: right; border-bottom: 1px solid var(--outline-variant); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+table:not(.prose) td:not(:first-child):not([style*="text-align:left"]) { font: 500 0.88rem/1.5 var(--mono); }
+thead th { font: 600 10.5px/1.35 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); background: var(--surface-low); }
+tbody tr:last-child td { border-bottom: 0; }
+tr.fly td { font-weight: 600; }
+tr.fly td:first-child { color: var(--primary); }
+table:not(.prose) tr.fly td:not(:first-child) { font-weight: 600; }
+td.good { color: var(--primary); font-weight: 600 !important; }
+.note { font-size: 0.9rem; color: var(--muted); margin-top: 12px; }
+
+.verdict { background: var(--surface); border: 1px solid var(--outline-variant); border-left: 4px solid var(--primary);
+  border-radius: var(--r-md); padding: 18px 22px; margin: 24px 0; }
+.verdict p:last-child { margin: 0; }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 20px 0 0; }
+ol.steps > li { counter-increment: s; position: relative; padding: 0 0 28px 52px; border-left: 1px solid var(--outline-variant); margin-left: 17px; }
+ol.steps > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+ol.steps > li::before { content: counter(s); position: absolute; left: -17px; top: -3px; width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--primary); background: var(--paper); color: var(--primary); font: 600 0.95rem/32px var(--serif); text-align: center; }
+ol.steps .tag { display: inline-block; font: 600 10px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 5px 10px; border-radius: var(--r-full); margin-left: 8px; vertical-align: 3px; white-space: nowrap; }
+.tag.still { border: 1px dashed var(--outline); color: var(--muted); }
+.tag.moves { border: 1px solid var(--amber); color: var(--amber); }
+pre { background: var(--surface-high); border-radius: var(--r-sm); padding: 12px 14px; overflow-x: auto; font: 0.86rem/1.55 var(--mono); margin: 8px 0 12px; color: var(--ink); }
+code { font: 0.88em var(--mono); background: var(--surface-high); padding: 1px 5px; border-radius: 4px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+ul { padding-left: 20px; margin: 0 0 14px; }
+li { margin-bottom: 6px; }
+li::marker { color: var(--primary); }
+ol.steps > li::marker { content: none; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--outline-variant); font-size: 0.88rem; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 1fr; padding-top: 36px; }
+  .grid3, .two { grid-template-columns: 1fr; }
+  .flow { grid-template-columns: 1fr; }
+  .flow .arrow span { transform: rotate(90deg); }
+}
+p code, footer code { overflow-wrap: anywhere; } /* long paths wrap on a phone */
+</style>
+</head>
+<body>
+<div class="ls-grid paper-grid" aria-hidden="true"></div>
+<main>
+<div class="brandrow">
+  <div class="ls-brand"><img src="/assets/neuraffica.svg" alt="" width="26" height="26"><span class="ls-wordmark"><span class="neura">NEURA</span><span class="ffica">FFICA</span></span></div>
+  <span class="ls-chip">Flydeck guide</span>
+</div>
+
+<section class="hero">
+  <div>
+    <div class="kicker">Fly Brain &amp; Tiny Machines · demo</div>
+    <h1>Fly pursuit</h1>
+    <p class="lede">A male fruit fly chasing a female keeps her in front of him with a small set of neurons that detect small objects and steer. Here a circuit of 265 neurons taken from the fly connectome turns a simulated robot dog toward a target, or the real robot dog's head toward a face its camera sees.</p>
+    <div class="status"><b>Simulator, and the robot's head.</b> In the simulator the dog, its camera and the target are simulated. On the robot only the head turns, toward a face seen by the camera in its mouth; the legs do not walk. With our firmware module the robot can run the circuit on its own board. <a href="#robot">On the robot</a>.</div>
+  </div>
+  <svg viewBox="0 0 360 300" role="img" aria-label="Seen from above: a dog in the middle of a ring, its camera's field of view as a wedge, and a target on the ring inside the wedge">
+    <circle cx="180" cy="160" r="120" fill="none" stroke="var(--outline)" stroke-width="1.5"/>
+    <path d="M180 160 L120.0 56.1 A120 120 0 0 1 240.0 56.1 Z" fill="var(--accent)" fill-opacity="0.12" stroke="var(--accent)" stroke-dasharray="4 4"/>
+    <line x1="180" y1="160" x2="139" y2="47" stroke="var(--amber-fill)" stroke-width="2.5"/>
+    <circle cx="139" cy="47" r="12" fill="var(--amber-fill)" stroke="var(--paper)" stroke-width="3"/>
+    <line x1="180" y1="160" x2="180" y2="40" stroke="var(--muted)" stroke-width="1.5"/>
+    <rect x="166" y="150" width="28" height="44" rx="9" fill="var(--ink)"/>
+    <rect x="171" y="138" width="18" height="18" rx="6" fill="var(--amber-fill)"/>
+    <path d="M215.5 115.3 A56 56 0 0 0 132.3 131.0" fill="none" stroke="var(--primary)" stroke-width="2.5"/>
+    <path d="M132.3 131.0 l1 -10 m-1 10 l9 -3" stroke="var(--primary)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <text x="139" y="22" text-anchor="middle" font-family="var(--mono)" font-size="11" fill="var(--muted)">target</text>
+    <text x="270" y="64" text-anchor="start" font-family="var(--mono)" font-size="11" fill="var(--muted)">camera's</text>
+    <text x="270" y="78" text-anchor="start" font-family="var(--mono)" font-size="11" fill="var(--muted)">view</text>
+    <text x="124" y="146" text-anchor="end" font-family="var(--mono)" font-size="11" fill="var(--primary)">turns left</text>
+  </svg>
+</section>
+
+<h2>What you will see</h2>
+<p class="sub">One dashboard, in the browser or in Flydeck's window.</p>
+<div class="grid3">
+  <div class="card"><span class="n">01 · the arena</span><h3>The chase</h3><p>The dog sits in the middle of a ring, seen from above. Drag the target around the ring and the dog turns to face it. The shaded wedge is what its camera can see; outside it the dog is blind.</p></div>
+  <div class="card"><span class="n">02 · the circuit</span><h3>Eye to turn</h3><p>The neurons light up as the signal passes through: small-object detectors in each eye, two neurons per side that push or hold back steering, and the two steering neurons whose difference sets the turn.</p></div>
+  <div class="card"><span class="n">03 · the comparison</span><h3>Change the wiring</h3><p>Switch off one cell type, flip its sign, shuffle the connections, or replace the whole circuit with a simple rule. Each change shows in the steering curve and in the running numbers.</p></div>
+</div>
+
+<h2>How it works</h2>
+<p class="sub">A camera stands in for the fly's eye. The circuit runs on the laptop; the simulated dog is the body.</p>
+<div class="flow">
+  <div class="box"><h3>Camera</h3><small>Reports where the target is, as an angle left or right of the nose. 15 frames a second, 100 ms late, a little noise, and only inside its field of view. All assumed.</small></div>
+  <div class="arrow"><span>→</span>bearing</div>
+  <div class="box mid"><h3>Pursuit circuit</h3><small>LC10a detectors in each eye feed AOTU019 and AOTU025, which act on the two DNa02 steering neurons. Left minus right DNa02, times one fitted gain, is the turn command.</small></div>
+  <div class="arrow"><span>→</span>turn</div>
+  <div class="box"><h3>Dog</h3><small>Turns in place, at most 90 degrees a second, with a short lag. Its new heading changes what the camera sees next.</small></div>
+</div>
+
+<div class="tablewrap">
+<table class="prose" style="min-width:480px">
+<thead><tr><th>Neurons</th><th style="text-align:left">What they do</th></tr></thead>
+<tbody>
+<tr><td>LC10a</td><td style="text-align:left">Small-object detectors, about 115 per eye. Each one watches a small patch of the visual field.</td></tr>
+<tr><td>AOTU019</td><td style="text-align:left">One per side. Inhibits the opposite side's steering neuron. Driven by targets near the front.</td></tr>
+<tr><td>AOTU025</td><td style="text-align:left">One per side. Excites the same side's steering neuron. Driven by targets to the side.</td></tr>
+<tr><td>DNa02</td><td style="text-align:left">Steering neurons, one per side. The difference between them sets the turn.</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">A target on the left raises the left DNa02 (through AOTU025) and lowers the right one (through AOTU019), so the dog turns left. The circuit also holds the other cell types between LC10a and DNa02 (AOTU015a, CB3127, CB2070, LAL027) and two local inhibitory types (TuTuAa, AOTU041): 265 neurons in all.</p>
+
+<h3 style="margin-top:28px">Measured, assumed, fitted</h3>
+<div class="grid3">
+  <div class="card"><span class="n">from the connectome</span><p>Which neurons connect, how many synapses, and whether each connection excites or inhibits (from the predicted transmitter). FlyWire, FAFB v783.</p></div>
+  <div class="card"><span class="n">assumed</span><p>Where in the visual field each LC10a looks (estimated from its inputs), its tuning width, the time constant, a resting drive for DNa02, how arousal acts, and every camera and robot number.</p></div>
+  <div class="card"><span class="n">fitted</span><p>One number: the output gain, turn per unit of DNa02 difference. Each simple baseline also has one fitted number.</p></div>
+</div>
+<p class="note">This is one fly's brain, and its two halves are not equal. Run as it is, the circuit keeps the target about 17 degrees to the right. The default controller runs it twice, once with the target's bearing and once with its mirror image, and averages the two. Nothing is fitted for this.</p>
+
+<h2>What to expect, in numbers</h2>
+<p class="sub">From the offline benchmark: 114 simulated runs (steps, sweeps, random walks, fast passes) with three camera settings. Mean bearing error in degrees; lower is better.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Controller</th><th>All</th><th>±30°</th><th>±60°</th><th>±100°</th><th>Steps settled</th></tr></thead>
+<tbody>
+<tr><td>Proportional rule</td><td>13.8</td><td>12.5</td><td>9.3</td><td>19.1</td><td>100%</td></tr>
+<tr class="fly"><td>Fly wiring (mirror-averaged)</td><td>14.3</td><td>13.1</td><td>9.4</td><td>19.9</td><td>97%</td></tr>
+<tr><td>Without AOTU025</td><td>14.5</td><td>13.2</td><td>9.5</td><td>20.3</td><td>97%</td></tr>
+<tr><td>Bang-bang rule</td><td>14.5</td><td>13.0</td><td>10.3</td><td>19.8</td><td>95%</td></tr>
+<tr><td>Fly wiring, single brain</td><td>31.1</td><td>45.2</td><td>20.6</td><td>27.7</td><td>10%</td></tr>
+<tr><td>Without AOTU019</td><td>36.1</td><td>52.7</td><td>25.3</td><td>30.8</td><td>0%</td></tr>
+<tr><td>AOTU019 excitatory</td><td>52.9</td><td>71.4</td><td>41.9</td><td>46.1</td><td>0%</td></tr>
+<tr><td>Rewired</td><td>53.5</td><td>48.8</td><td>52.6</td><td>58.5</td><td>18%</td></tr>
+<tr><td>Random</td><td>57.8</td><td>59.4</td><td>54.0</td><td>59.7</td><td>1%</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Rewired is the mean of 5 networks and random of 3. Every circuit variant uses the connectome's fitted gain. Numbers come from <code>packages/flybrain-models/src/flybrain_models/pursuit_benchmark.json</code>.</p>
+
+<div class="verdict">
+  <p><b>What this shows.</b> With one fitted number, the fly's wiring steers toward the target and settles after almost every jump. Shuffle the wiring or randomise it and it no longer pursues. Without AOTU019 it turns away from targets near the front; without AOTU025 it turns more weakly toward targets at the side, but still faster than the robot can turn, so little is lost.</p>
+  <p><b>What it does not show.</b> It is not better than a simple rule. A proportional controller with one tuned number tracks slightly better (13.8 against 14.3 degrees). The circuit is worth showing for what it reveals about the fly, not as a better controller.</p>
+</div>
+
+<h2>Try it</h2>
+<p class="sub">One command, no robot needed.</p>
+<pre><code>uv sync
+uv run fly-pursuit --mock --open</code></pre>
+<p>The browser opens on the arena with the target 20 degrees to the left. Drag it around the ring, or click the arena and use the arrow keys. Then try these:</p>
+<ol class="steps">
+  <li><h3>Switch off AOTU019</h3><p>Pick <b>Without AOTU019</b>, field of view <b>±30°</b>, target <b>Jumps</b>. Targets near the front are now pushed away: the dog turns until the target leaves its view. The steering curve points the wrong way near 0 degrees.</p></li>
+  <li><h3>One fly's brain, as it is</h3><p>Pick <b>Connectome, single brain</b> with the target still in front. The dog settles with the target about 17 degrees to its right. Switch back to the mirror-averaged connectome and it centres the target.</p></li>
+  <li><h3>Arousal 0</h3><p>With the connectome, drag the arousal slider to 0. That silences AOTU019, with the same result as removing it. Raise it slowly and watch the AOTU019 neurons and the middle of the steering curve come back.</p></li>
+  <li><h3>Shuffle the wiring</h3><p><b>Rewired</b> keeps the neurons and the number of synapses between cell types; <b>Random</b> keeps only the size. Neither pursues.</p></li>
+  <li><h3>A simple rule</h3><p><b>Proportional</b> turns in proportion to the bearing; <b>Bang-bang</b> turns at full rate outside a dead zone. Press <b>Reset numbers</b> and compare their running numbers with the connectome's on the same target motion.</p></li>
+</ol>
+
+<h2 id="robot">On the robot</h2>
+<p class="sub">The camera sits in the dog's mouth and turns with the head, so the head is the body the circuit turns. The legs do not walk. Four ways to run it, in the order to try them.</p>
+<div class="tablewrap">
+<table class="prose" style="min-width:640px">
+<thead><tr><th></th><th style="text-align:left">1. On-board (<code>--onboard</code>)</th><th style="text-align:left">2. Our module (<code>--camera module</code>)</th><th style="text-align:left">3. Stock module (<code>--camera robot</code>)</th><th style="text-align:left">4. Own USB cable (<code>--camera usb</code>)</th></tr></thead>
+<tbody>
+<tr><td>Who computes</td><td style="text-align:left">The robot's board: the circuit (264 of its 265 neurons) runs in the firmware and turns the head.</td><td style="text-align:left">The laptop; controllers switchable live.</td><td style="text-align:left">The laptop.</td><td style="text-align:left">The laptop.</td></tr>
+<tr><td>Needs</td><td style="text-align:left" colspan="2">Our camera module in the firmware: <code>firmware/bittle/fly_pursuit</code>.</td><td style="text-align:left">Stock firmware.</td><td style="text-align:left">A cable from the dog's mouth to the laptop.</td></tr>
+<tr><td>Reports</td><td style="text-align:left" colspan="2">Every frame, about 15 a second, with a score and a real "no face".</td><td style="text-align:left">Only when the face moves; no score, no "no face".</td><td style="text-align:left">Every frame, with a score and "no face".</td></tr>
+<tr><td>Starts</td><td style="text-align:left" colspan="2">Any number of times.</td><td style="text-align:left">Once per power-on of the robot.</td><td style="text-align:left">Any number of times.</td></tr>
+<tr><td>Meanwhile</td><td style="text-align:left" colspan="2">The robot's IMU keeps working.</td><td style="text-align:left">The IMU is off; the infrared sensor cannot be used.</td><td style="text-align:left">The robot's sensors are untouched.</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">The default, <code>--camera auto</code>, asks the robot which camera module it has and uses ours if it is there, the stock one otherwise, and says which. <code>--onboard</code> without our module stops with a message naming <code>firmware/bittle/fly_pursuit</code>.</p>
+<div class="verdict">
+  <p><b>Measured on the robot</b> with the module's own commands (its README, 2026-11-18): over USB, 15.4 results a second, none skipped; on-board with a face about 50 cm away moving side to side, a face in 385 of 481 results (80 %), the head between -36 and +41 degrees for a face between -42 and +43 degrees, the face a median 3.0 degrees from the image centre (90th percentile 8.0). Over Bluetooth, 463 results in 30 s (15.4 a second), none missing, a face in 378 (82 %), median 1.2 and 90th percentile 9.8 degrees from the centre. <b>This program's on-board and module modes have so far been tested only with a fake robot</b>, and no session has been longer than a minute. The line format is in the module's README, "Host lines".</p>
+</div>
+<div class="two" style="margin-top:16px">
+  <div class="card"><h3>Before you start</h3><ul>
+    <li>The robot <b>on the floor</b>, away from edges, battery on. It sits when the demo starts.</li>
+    <li>The camera in the Grove socket labelled <b>SCL SDA +5V GND</b>, not the one by TX2/RX2 (except on its own cable).</li>
+    <li>Stock module over Bluetooth: <b>switch the robot off and on</b> first if its camera was used since. It can start the camera only once per power-on; a second start reports only the last old position, which looks like a still face. Over USB the program restarts the board itself. Our module needs none of this.</li>
+    <li>Camera on its USB cable with the robot on USB too: give <code>--port</code> or <code>--camera-port</code>, since both ports look the same to the computer.</li>
+  </ul></div>
+  <div class="card"><h3>Run it</h3>
+<pre><code>uv run fly-pursuit --ble --onboard --open
+uv run fly-pursuit --port /dev/cu.usbserial-XXXX --onboard --open
+uv run fly-pursuit --ble --camera module --open
+uv run fly-pursuit --ble --camera robot --open
+uv run fly-pursuit --ble --camera usb --open</code></pre>
+    <p>On macOS, Bluetooth from a terminal goes through <code>uv run flybrain-bittle ble-run -- uv run fly-pursuit --ble --onboard --open</code>. In Flydeck, pick the robot instead of the simulator, then tick "the robot computes" or choose the camera connection. Stop with Ctrl-C or Stop.</p></div>
+</div>
+<ol class="steps">
+  <li><h3>Start <span class="tag moves">the robot sits</span></h3><p>Voice module off (sounds could make the robot move). On-board: our module on, then its on-board control on; the firmware makes the robot sit. Our module with the laptop computing: the module on (it does not move the robot), then the robot is told to sit. Stock module: camera on with its own head reaction off, then asked to report the face whenever it moves; a missing reply is not taken as a failure, because over Bluetooth replies go missing while that camera runs. Own cable: the robot is told to sit and the camera is asked for a result every frame.</p></li>
+  <li><h3>Follow <span class="tag moves">the head turns</span></h3><p>Each camera result gives the face's bearing, from its place in the 240-pixel image and a field of view of 60 degrees across (not properly measured; one test gave about 57). The camera turns with the head, so the bearing is corrected for how far the head has turned since. The circuit turns the bearing into a turn command; the head turns by it, at most 60 degrees a second and 50 degrees each way. On-board the robot does all of this once per camera result and the laptop sends the head no command; otherwise the laptop does it about 15 times a second, times a gain (default 1), with at most 8 head commands a second.</p></li>
+  <li><h3>No face <span class="tag still">the head holds</span></h3><p>With our module and on its own cable "no face" is reported every frame and counts as lost at once. Through the stock module a still face sends nothing: a face within 8 degrees of centre stays "seen", one further out counts as lost after 1 second. After 3 seconds lost the head holds where it is; it does not search.</p></li>
+  <li><h3>Stop <span class="tag moves">the robot rests</span></h3><p>Always, on Stop, Ctrl-C, an error or a lost link, sending every step even if a reply is missing: on-board control off (on-board), head back to centre, camera off (our module, or the stock one, which the robot then saves) or the camera's results stopped (own cable), voice back on, IMU updates back on (stock module), rest. After a lost link the program reconnects once to do this.</p></li>
+</ol>
+<div class="two">
+  <div class="card"><h3>On-board: what the circuit panel shows</h3><p>The robot does not send its neurons' activity. The panel runs the same circuit on the laptop with the bearing the robot reports, for display, and says so. The robot's own turn command is the one its firmware prints; the dashboard shows it next to the recomputed one and their difference. The controller, arousal and gain cannot be changed: it is the connectome circuit at arousal 1.</p></div>
+  <div class="card"><h3>Warnings</h3><p>With our module a line on the dashboard shows whether the camera runs, how many results came, how many are missing between sequence numbers, and every error count. If the module reports that the camera's AI side is not answering or the bus is held, it says: power-cycle the camera, switch the robot off and on. If nothing answers on the socket, it says the camera is not plugged in there. No result at all in 20 seconds also raises a warning.</p></div>
+</div>
+<div class="verdict">
+  <p><b>If the stock camera module could not be switched off</b>, or the head moves by itself after a run: the robot saves which modules are on and restarts them at power-on, that camera with its own head reaction. Switch the robot off, unplug the camera, switch it on, then run <code>uv run fly-pursuit --camera-off --port /dev/cu.usbserial-XXXX</code> (or <code>--ble</code>). Our module needs no recovery: started at power-on it only reports and does not move the robot, unless you switched on "follow a face after power-on" (below). <code>--camera-off</code> switches that off too.</p>
+</div>
+<p class="note">Robot options: <code>--onboard</code>, <code>--camera</code> auto, module, robot or usb, <code>--camera-port</code>, <code>--gain</code> 1 (0.1 to 2), <code>--camera-fov</code> 60, <code>--head-rate</code> 60 deg/s, <code>--pan-limit</code> 50 deg (at most 120, the firmware's limit), <code>--command-rate</code> 8 per second, <code>--pan-sign</code> 1, <code>--no-usb-restart</code>, <code>--leave-voice-off</code>, <code>--camera-off</code>, <code>--autostart</code> on or off. On-board the laptop's controller settings are ignored. Limits: short runs only so far; the stock camera module's measured problems (once per power-on, no "no face", the IMU stopped, lost replies over Bluetooth, once a stuck I2C bus) are in <code>packages/flybrain-edge/NOTES.md</code>.</p>
+
+<h3 style="margin-top:28px">The robot by itself</h3>
+<p>The newer build of our firmware module (<code>firmware/bittle/fly_pursuit</code>) can save a "follow a face after power-on" setting. With it on, a few seconds after every power-on and with no computer connected, the robot beeps three times, sits and turns its head toward a face by itself, with the circuit on its own board.</p>
+<div class="verdict">
+  <p><b>Safety.</b> Once this is on, the robot moves every time it is switched on. Switch it on only on the floor, away from edges, and expect the three beeps, then the sit.</p>
+</div>
+<div class="two">
+  <div class="card"><h3>Switch it on or off</h3>
+<pre><code>uv run fly-pursuit --ble --autostart on
+uv run fly-pursuit --ble --autostart off</code></pre>
+    <p>Or in Flydeck: pick the robot, set "Robot: follow a face after power-on" to on or off, Start. "leave as it is" is a normal run. The program connects, saves the setting, rests the robot and exits, with one line saying what is saved and what the robot will do at the next power-on. <code>--camera-off</code> also switches it off.</p></div>
+  <div class="card"><h3>What it needs</h3><p>The newer build of the module. An older build does not know this setting; the program then says the robot's module is older and has no autostart, and that the newer build must be flashed. A normal run of the demo does not change the saved setting: if the robot is already following a face by itself, the demo takes over and leaves the setting as it was. Run on a Bittle X on 2026-11-18: both directions of the setting over Bluetooth, the robot's own start after a restart over USB (not after the power switch), and the demo taking over a robot that was following by itself.</p></div>
+</div>
+
+<h2>Not yet</h2>
+<p class="sub">What is missing, in the simulator and on the robot.</p>
+<div class="two">
+  <div class="card"><h3>Not built</h3><ul>
+    <li>On the robot only the head turns; a lost face is not searched for. This program has run on the robot with the stock camera module; its on-board and our-module modes, and the camera on its own cable, have only been tested with fakes. No session longer than a minute.</li>
+    <li>No forward walking: the dog only turns in place.</li>
+    <li>The ±100° setting stands for a camera on a panning head; the head is not simulated.</li>
+  </ul></div>
+  <div class="card"><h3>Not in the model</h3><ul>
+    <li>Simulator camera numbers are assumed: frame rate, delay, noise, dropped frames, field of view. The turn limit and lag too. On the robot the field of view is still assumed.</li>
+    <li>No direction selectivity: real LC10a respond to small moving objects; here any visible target drives them.</li>
+    <li>No elevation, object size or contrast; arousal is a fixed level, not a state that builds up.</li>
+  </ul></div>
+</div>
+
+<footer>
+  Connectome data: FlyWire FAFB v783, CC BY 4.0 (Dorkenwald et al. 2024; Schlegel et al. 2024). The pathway: Ribeiro et al. 2018 (Cell); Hindmarsh Sten et al. 2021 (Nature); Collie et al. 2026 (Neuron, doi:10.1016/j.neuron.2026.01.001); Rayshubskiy et al. 2025 (eLife). Benchmark numbers come from <code>packages/flybrain-models/src/flybrain_models/pursuit_benchmark.json</code>. More detail: <code>demos/fly-pursuit/README.md</code>.
+</footer>
+</main>
+</body>
+</html>
