@@ -42,7 +42,7 @@ UART); `--mock-robot` drives a simulated dog with the real camera.
 ## Rule 1 at a glance
 
 Open-loop turn command for a red target 8 deg to the left (rad/s, + = toward it):
-connectome +0.71, rewired +0.19 (4x weaker), random -1.44 (turns AWAY from the red).
+connectome +0.71, rewired -0.19 (weakly AWAY), random -1.44 (turns AWAY from the red).
 
 Also on this branch: `demos/fly-tricks` (mushroom body learns one-shot tricks and does not
 forget, vs a backprop MLP that does) and `experiments/fly_vs_nn.py`.

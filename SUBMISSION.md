@@ -22,7 +22,20 @@ targets, field of view 60 deg). Lower error = better.
 | Bang-bang steering (baseline) | 10.3 deg | 77 % |
 
 On our robot (open-loop turn command for red 8 deg to the left, + = toward it):
-connectome **+0.71**, rewired **+0.19** (4x weaker), random **-1.44** (turns AWAY).
+connectome **+0.71**, rewired **-0.19** (weakly AWAY), random **-1.44** (turns AWAY).
+
+**Measured on the real robot** (Bittle X "D0", XIAO camera, 5 Dec 2026; red card placed in view
+at a new spot each time; `uv run python -m fly_pursuit.walk_bench runs/fly-walk-*.csv`):
+
+| Wiring | Time logged | Card placements | Turn decisions toward the red (red > 4 deg off centre) |
+|---|---|---|---|
+| **Fly connectome** | 231 s | 10 (reached 9, median 3.3 s) | **1137 / 1138 (100 %)** |
+| Random wiring | 117 s | 8 | **0 / 280 (0 %)** |
+| Rewired (shuffled) connectome | 107 s | 2 | **0 / 475 (0 %)** |
+
+Same robot, camera, gaits and thresholds; only the 265-neuron wiring differs. "Reached" is not
+compared across wirings: in the random and rewired runs the card was often put down close
+enough to count as reached at once, so steering was not needed.
 
 Honest reading: the real wiring is what makes it work (shuffled/random wiring fails by 5x).
 It matches, not beats, a hand-tuned proportional controller, with the same one fitted number,
@@ -51,7 +64,7 @@ real fly, whose PN->KC wiring is close to random.
    when it arrives. Hide the card: it waves and sits. Show the terminal line
    `bearing ... turn ... -> walk_L`.
 3. **(30 s) Rule 1 live.** Same run with `--controller random`: the dog turns away from the red.
-   Then `--controller rewired`: it barely turns. Say the numbers: "shuffled wiring: 5x worse".
+   Then `--controller rewired`: it drifts away. Say the numbers: "shuffled wiring: 5x worse".
 4. **(30 s) Table A on screen.** "It matches a hand-designed controller, and every part is a real
    neuron: remove AOTU019 and it gets 2.7x worse."
 5. **(25 s) Table B on screen.** "Its mushroom body learns tricks in one shot; backprop on the

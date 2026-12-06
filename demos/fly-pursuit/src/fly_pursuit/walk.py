@@ -31,7 +31,7 @@ from .controllers import CONTROLLERS
 from .flycam import FlyCamReader, FlyCamSerial
 
 GAITS = {"stop": "balance", "spin_L": "vtL", "spin_R": "vtR", "walk_L": "trL",
-         "walk_R": "trR", "forward": "trF", "arrived": "sit", "search": "hi", "wait": "sit"}
+         "walk_R": "trR", "forward": "trF", "arrived": "sit", "search": "sit", "wait": "sit"}
 SLOW = {"walk_L": "wkL", "walk_R": "wkR", "forward": "wkF"}
 
 
@@ -53,6 +53,7 @@ def main(argv=None) -> int:
     ap.add_argument("--straight-deg", type=float, default=4.0)
     ap.add_argument("--spin-deg", type=float, default=12.0)
     ap.add_argument("--max-s", type=float, default=180.0)
+    ap.add_argument("--log", default=None, help="CSV of every tick (default runs/fly-walk-<controller>-<time>.csv)")
     a = ap.parse_args(argv)
 
     reader = FlyCamReader(fov_deg=a.fov, flip=a.flip, axis=a.axis)
@@ -81,6 +82,15 @@ def main(argv=None) -> int:
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
 
+    import csv
+    from pathlib import Path
+
+    log_path = Path(a.log or f"runs/fly-walk-{a.controller}-{time.strftime('%Y%m%d-%H%M%S')}.csv")
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_f = open(log_path, "w", newline="", buffering=1)
+    log = csv.writer(log_f)
+    log.writerow(["t", "controller", "red_permille", "red_y", "bearing_deg", "turn", "state"])
+    print(f"fly-walk: logging to {log_path}", flush=True)
     current, pending, pending_since = "stop", "stop", time.monotonic()
     lost_since, searched = None, False
     t0 = last_t = last_print = time.monotonic()
@@ -129,7 +139,10 @@ def main(argv=None) -> int:
                 pending, pending_since = want, now
             if pending != current and now - pending_since >= 0.2:
                 current = pending
-                bot.skill(gaits[current], wait=False)
+                bot.skill(gaits[current], wait=False, timeout=1.5)
+            log.writerow([f"{now - t0:.2f}", a.controller, red, f"{ry:.0f}",
+                          "" if inp.bearing is None else f"{math.degrees(inp.bearing):.2f}",
+                          f"{turn:.3f}", current])
             if now - last_print > 0.5:
                 last_print = now
                 b = "-" if inp.bearing is None else f"{math.degrees(inp.bearing):+5.1f}"
