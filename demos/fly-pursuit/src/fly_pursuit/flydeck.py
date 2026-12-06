@@ -19,7 +19,7 @@ CONTROLLERS = (
 )
 FOVS = (30, 60, 100)
 MOTIONS = ("still", "sweep", "walk", "jumps", "hidden")
-CAMERAS = ("auto", "module", "robot", "usb")  # = robot.CAMERA_SOURCES (a test keeps them equal)
+CAMERAS = ("auto", "module", "robot", "usb", "flycam")  # = robot.CAMERA_SOURCES (a test keeps them equal)
 AUTOSTART = ("leave as it is", "on", "off")  # the card's choice; on / off = cli --autostart
 KEEP = AUTOSTART[0]
 

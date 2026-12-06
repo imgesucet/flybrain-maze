@@ -75,7 +75,7 @@ X_TIMEOUT_S = 4.0  # the other X commands
 FIRST_REPORT_S = 20.0  # no camera position at all by then: ask the user to check
 EN_PULSE_S = 0.15  # USB restart: RTS high this long, with DTR low
 READY_WAIT_S = 20.0  # after the restart, wait this long at most for "Ready!"
-CAMERA_SOURCES = ("auto", "module", "robot", "usb")
+CAMERA_SOURCES = ("auto", "module", "robot", "usb", "flycam")
 FP_STATUS_WAIT_S = 0.6  # after an echo, wait this long at most for the module's "@FP" status
 AUTOSTART_WAIT_S = 2.0  # after XPS~ / Xps~ and its echo, wait this long at most for "@FP auto"
 ONBOARD_START_TIMEOUT_S = 5.0  # XPB~ sits first (its echo came after 0.85 s over Bluetooth)
@@ -193,7 +193,7 @@ class HeadConfig:
         if not 0.1 <= self.gain <= 2.0:
             return "--gain must be between 0.1 and 2"
         if self.camera_source not in CAMERA_SOURCES:
-            return "--camera must be auto, module, robot or usb"
+            return "--camera must be auto, module, robot, usb or flycam"
         if self.onboard and self.camera_source not in ("auto", "module"):
             return "--onboard uses the robot's camera module: use it with --camera auto or module"
         return None

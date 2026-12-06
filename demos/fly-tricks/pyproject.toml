@@ -1,0 +1,32 @@
+[project]
+name = "fly-tricks"
+version = "0.0.1"
+description = "Teach the robot dog tricks in one shot with a FlyWire mushroom body; compare with backprop"
+requires-python = ">=3.11"
+dependencies = [
+    "flybrain-demo-api",
+    "flybrain-edge",
+    "flybrain-models",
+    "numpy",
+    "opencv-python-headless>=5.1.0.95",
+    "pyserial>=3.5",
+]
+
+[project.scripts]
+fly-tricks = "fly_tricks.cli:main"
+
+# This line makes the demo appear in Flydeck (after `uv sync`).
+[project.entry-points."flybrain.demos"]
+fly-tricks = "fly_tricks.flydeck:SPEC"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fly_tricks"]
+
+[tool.uv.sources]
+flybrain-demo-api = { workspace = true }
+flybrain-edge = { workspace = true }
+flybrain-models = { workspace = true }
