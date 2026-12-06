@@ -271,13 +271,22 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901 - one linear setup
                     out = brain.step(bearing, a.interval)
                     turn = float(out.turn)
                     direction = "LEFT" if turn > 0.08 else ("RIGHT" if turn < -0.08 else "CENTER")
-                    steering = {"turn": round(turn, 3), "direction": direction,
-                                "bearing_deg": round(_math.degrees(bearing), 1),
+                    # gait decision (from fly_pursuit.walk): size says how close, turn says which way
+                    if red_cov >= 0.35:          # can fills the view -> arrived
+                        gait, skill = "ARRIVED", "sit"
+                    elif abs(turn) > 1.0:        # big turn -> spin in place toward it
+                        gait, skill = ("SPIN LEFT", "vtL") if turn > 0 else ("SPIN RIGHT", "vtR")
+                    elif abs(turn) > 0.15:       # small turn -> walk while curving
+                        gait, skill = ("WALK LEFT", "wkL") if turn > 0 else ("WALK RIGHT", "wkR")
+                    else:                        # centred -> walk straight at it
+                        gait, skill = "WALK FORWARD", "wkF"
+                    steering = {"turn": round(turn, 3), "direction": direction, "gait": gait,
+                                "skill": skill, "bearing_deg": round(_math.degrees(bearing), 1),
                                 "locked": True, "red_coverage": round(red_cov, 3)}
                 else:
                     brain.step(None, a.interval)
-                    steering = {"turn": 0.0, "direction": "SEARCH", "locked": False,
-                                "red_coverage": round(red_cov, 3)}
+                    steering = {"turn": 0.0, "direction": "SEARCH", "gait": "SEARCH",
+                                "skill": None, "locked": False, "red_coverage": round(red_cov, 3)}
 
             pred, margin, scores = (clf.predict(u) if u is not None else (-1, 0.0, np.zeros(len(colours))))
             action = actions[pred] if pred >= 0 else None

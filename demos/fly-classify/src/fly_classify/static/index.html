@@ -71,16 +71,20 @@
   </div>
 
   <div class="card">
-    <h2>Fly brain steering — pursuit connectome → toward the red can</h2>
+    <h2>🧠 Fly brain → robot action (pursuit connectome drives to the red can)</h2>
     <div style="display:flex;align-items:center;gap:18px">
       <div id="steerarrow" style="font-size:52px;width:70px;text-align:center">·</div>
-      <div>
-        <div class="big" id="steerdir">—</div>
+      <div style="flex:1">
+        <div class="big" id="steergait">—</div>
         <div class="sub" id="steersub">waiting for red in view…</div>
         <div class="conf"><div id="steerbar" style="background:#34d399"></div></div>
       </div>
+      <div style="text-align:center">
+        <div id="steerskill" style="font-family:ui-monospace,monospace;font-size:20px;color:#9fe6b0">—</div>
+        <div class="sub" style="font-size:11px">skill sent</div>
+      </div>
     </div>
-    <div class="hint" style="font-size:11px;color:#6b7280;margin-top:6px">265-neuron FlyWire pursuit circuit. Red on the left → turn left; centred → go straight; no red → search.</div>
+    <div class="hint" style="font-size:11px;color:#6b7280;margin-top:6px">265-neuron FlyWire pursuit circuit → gait: big turn = spin, centred = walk forward, can fills view = arrived (sit), no red = search.</div>
   </div>
 
   <div class="card">
@@ -147,18 +151,20 @@ async function post(cmd) {
 }
 
 function renderSteering(s) {
-  const arrow = document.getElementById('steerarrow'), dir = document.getElementById('steerdir');
+  const arrow = document.getElementById('steerarrow'), gait = document.getElementById('steergait');
   const sub = document.getElementById('steersub'), bar = document.getElementById('steerbar');
+  const skill = document.getElementById('steerskill');
   const st = s.steering;
-  if (!st) { dir.textContent = '—'; sub.textContent = 'connectome off'; return; }
+  if (!st) { gait.textContent = '—'; sub.textContent = 'connectome off'; return; }
   if (!st.locked) {
-    arrow.textContent = '🔍'; dir.textContent = 'SEARCH';
+    arrow.textContent = '🔍'; gait.textContent = 'SEARCH';
     sub.textContent = `no red can in view (${Math.round((st.red_coverage||0)*100)}%)`;
-    bar.style.width = '0%'; return;
+    skill.textContent = '—'; bar.style.width = '0%'; return;
   }
-  const map = { LEFT: '⬅️', RIGHT: '➡️', CENTER: '⬆️' };
-  arrow.textContent = map[st.direction] || '·';
-  dir.textContent = st.direction === 'CENTER' ? 'STRAIGHT' : st.direction;
+  const arrows = { 'SPIN LEFT':'↺', 'WALK LEFT':'⬉', 'WALK FORWARD':'⬆️', 'WALK RIGHT':'⬈', 'SPIN RIGHT':'↻', 'ARRIVED':'🎯' };
+  arrow.textContent = arrows[st.gait] || '·';
+  gait.textContent = st.gait;
+  skill.textContent = st.skill ? ('k' + st.skill) : '—';
   sub.textContent = `can at ${st.bearing_deg}° · turn ${st.turn} rad/s · red ${Math.round(st.red_coverage*100)}% of view`;
   bar.style.width = Math.min(100, Math.abs(st.turn) / 1.57 * 100) + '%';
 }
