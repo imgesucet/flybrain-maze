@@ -232,6 +232,17 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901 - one linear setup
 
     source = (("camera (BLE)" if a.camera_ble else "camera (WiFi)" if a.camera_wifi
                else f"camera {a.camera}") if camera else "synthetic colours")
+
+    # The fly pursuit connectome: turn the red can's horizontal position into a steer command,
+    # so the camera dashboard also shows the fly BRAIN deciding which way to go toward the can.
+    import math as _math
+    brain = None
+    try:
+        from flybrain_models.pursuit import PursuitCircuit
+        brain = PursuitCircuit.from_pack("pursuit", variant="connectome")
+        FOV_HALF = _math.radians(30.0)
+    except Exception as e:  # noqa: BLE001 - the colour demo still works without the brain
+        print(f"fly-classify: pursuit connectome unavailable ({e}); steering panel off", file=sys.stderr)
     code = 0
     t0 = time.monotonic()
     last_sent = None
@@ -251,6 +262,23 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901 - one linear setup
             latest_feature["u"] = u
             position = camera.latest_pos() if (camera and hasattr(camera, "latest_pos")) else None
 
+            # fly brain: red position -> bearing -> pursuit connectome -> steer toward the can
+            steering = None
+            if brain is not None:
+                red_cov = (position or {}).get("red_coverage", 0.0)
+                if position is not None and red_cov > 0.02:
+                    bearing = -float(position["red_x"]) * FOV_HALF  # +x = right of centre -> turn right
+                    out = brain.step(bearing, a.interval)
+                    turn = float(out.turn)
+                    direction = "LEFT" if turn > 0.08 else ("RIGHT" if turn < -0.08 else "CENTER")
+                    steering = {"turn": round(turn, 3), "direction": direction,
+                                "bearing_deg": round(_math.degrees(bearing), 1),
+                                "locked": True, "red_coverage": round(red_cov, 3)}
+                else:
+                    brain.step(None, a.interval)
+                    steering = {"turn": 0.0, "direction": "SEARCH", "locked": False,
+                                "red_coverage": round(red_cov, 3)}
+
             pred, margin, scores = (clf.predict(u) if u is not None else (-1, 0.0, np.zeros(len(colours))))
             action = actions[pred] if pred >= 0 else None
             acted = False
@@ -268,6 +296,7 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901 - one linear setup
                 "taught": list(taught),
                 "feature": [round(float(x), 4) for x in u] if u is not None else None,
                 "position": position,
+                "steering": steering,
                 "n_bins": n_pn,
                 "pred": pred,
                 "pred_name": colours[pred] if pred >= 0 else None,

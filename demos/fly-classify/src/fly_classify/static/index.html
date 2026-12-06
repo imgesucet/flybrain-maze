@@ -71,6 +71,19 @@
   </div>
 
   <div class="card">
+    <h2>Fly brain steering — pursuit connectome → toward the red can</h2>
+    <div style="display:flex;align-items:center;gap:18px">
+      <div id="steerarrow" style="font-size:52px;width:70px;text-align:center">·</div>
+      <div>
+        <div class="big" id="steerdir">—</div>
+        <div class="sub" id="steersub">waiting for red in view…</div>
+        <div class="conf"><div id="steerbar" style="background:#34d399"></div></div>
+      </div>
+    </div>
+    <div class="hint" style="font-size:11px;color:#6b7280;margin-top:6px">265-neuron FlyWire pursuit circuit. Red on the left → turn left; centred → go straight; no red → search.</div>
+  </div>
+
+  <div class="card">
     <h2>Colour feature — 12-bin hue histogram <span id="frames" class="pill"></span></h2>
     <div class="hist" id="hist"></div>
     <div class="hist-labels" id="histlabels"></div>
@@ -133,10 +146,28 @@ async function post(cmd) {
   } catch (e) {}
 }
 
+function renderSteering(s) {
+  const arrow = document.getElementById('steerarrow'), dir = document.getElementById('steerdir');
+  const sub = document.getElementById('steersub'), bar = document.getElementById('steerbar');
+  const st = s.steering;
+  if (!st) { dir.textContent = '—'; sub.textContent = 'connectome off'; return; }
+  if (!st.locked) {
+    arrow.textContent = '🔍'; dir.textContent = 'SEARCH';
+    sub.textContent = `no red can in view (${Math.round((st.red_coverage||0)*100)}%)`;
+    bar.style.width = '0%'; return;
+  }
+  const map = { LEFT: '⬅️', RIGHT: '➡️', CENTER: '⬆️' };
+  arrow.textContent = map[st.direction] || '·';
+  dir.textContent = st.direction === 'CENTER' ? 'STRAIGHT' : st.direction;
+  sub.textContent = `can at ${st.bearing_deg}° · turn ${st.turn} rad/s · red ${Math.round(st.red_coverage*100)}% of view`;
+  bar.style.width = Math.min(100, Math.abs(st.turn) / 1.57 * 100) + '%';
+}
+
 async function tick() {
   let s;
   try { s = await (await fetch('/api/state')).json(); } catch (e) { return; }
   if (!s || !s.colours) return;
+  renderSteering(s);
   if (s.n_bins !== built) buildHist(s.n_bins);
   if (JSON.stringify(s.colours) !== JSON.stringify(colours)) { colours = s.colours; buildTeach(s.colours, s.actions); }
 
